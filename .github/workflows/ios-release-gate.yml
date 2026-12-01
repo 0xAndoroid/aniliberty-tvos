@@ -1,0 +1,37 @@
+name: tvOS Release Gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Expected full commit SHA to verify (optional)
+        required: false
+        type: string
+        default: ""
+
+concurrency:
+  group: ios-release-gate-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ios-release-gate:
+    runs-on: [self-hosted, macOS, ARM64, studio, tvos]
+    timeout-minutes: 25
+    steps:
+      - name: Verify commit SHA
+        shell: bash
+        env:
+          EXPECTED_COMMIT: ${{ inputs.commit }}
+          ACTUAL_COMMIT: ${{ github.sha }}
+        run: |
+          if [ -n "$EXPECTED_COMMIT" ] && [ "$EXPECTED_COMMIT" != "$ACTUAL_COMMIT" ]; then
+            echo "::error::Requested commit '$EXPECTED_COMMIT' does not match checked-out SHA '$ACTUAL_COMMIT'."
+            exit 1
+          fi
+      - uses: actions/checkout@v7
+      - name: Run tvOS release gate
+        shell: bash
+        run: scripts/ci/xcode-gate.sh release-gate
