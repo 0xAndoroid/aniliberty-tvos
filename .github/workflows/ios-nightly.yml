@@ -1,0 +1,51 @@
+name: iOS & tvOS Nightly
+
+on:
+  schedule:
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Run even if HEAD already has a completed ios-nightly result
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: ios-nightly-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: plan
+        name: Plan nightly run
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE: ${{ inputs.force }}
+        run: python3 scripts/ci/nightly-plan.py
+
+  ios-nightly:
+    needs: plan
+    if: needs.plan.outputs.run == 'true'
+    runs-on: [self-hosted, macOS, ARM64, studio, tvos]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run nightly Xcode gate
+        shell: bash
+        run: scripts/ci/xcode-gate.sh nightly
