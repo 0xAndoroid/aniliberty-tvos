@@ -66,8 +66,6 @@ public class MRAppAlertController {
     }
 }
 
-// MARK: - Alert manager
-
 private final class MRAlertManager {
     private var alertsBuffer: [UIViewController] = []
     private var presented: UIViewController?
@@ -97,8 +95,6 @@ private final class MRAlertManager {
     }
 }
 
-// MARK: - Alert Present
-
 public protocol AlertPresentProtocol {
     func show(_ alert: UIViewController)
 }
@@ -108,8 +104,6 @@ public struct DefaultAlertPresent: AlertPresentProtocol {
         ModalRouter(target: alert, parent: nil).move()
     }
 }
-
-// MARK: - Alert Factory
 
 public protocol AlertViewFactory {
     func create(_ title: String,
@@ -151,8 +145,6 @@ private final class MRAlertController: UIAlertController {
         return .portrait
     }
 }
-
-// MARK: - Support extensions
 
 private extension UIAlertAction {
     convenience init(title: String?,

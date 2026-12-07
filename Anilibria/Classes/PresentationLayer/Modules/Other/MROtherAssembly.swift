@@ -10,8 +10,6 @@ final class OtherAssembly {
     }
 }
 
-// MARK: - Route
-
 protocol OtherRoute {}
 
 extension OtherRoute where Self: RouterProtocol {}

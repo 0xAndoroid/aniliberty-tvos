@@ -1,7 +1,5 @@
 import UIKit
 
-// MARK: - Contracts
-
 protocol FeedViewBehavior: WaitingBehavior, RefreshBehavior {
     func set(items: [any Hashable])
 }

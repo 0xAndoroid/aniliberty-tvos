@@ -10,8 +10,6 @@ final class SearchPart: DIPart {
     }
 }
 
-// MARK: - Presenter
-
 final class SearchPresenter {
     private weak var view: SearchViewBehavior!
     private var router: SearchRoutable!

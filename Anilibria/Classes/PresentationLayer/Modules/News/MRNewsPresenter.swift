@@ -10,8 +10,6 @@ final class NewsPart: DIPart {
     }
 }
 
-// MARK: - Presenter
-
 final class NewsPresenter {
     private weak var view: NewsViewBehavior!
     private var router: NewsRoutable!

@@ -1,7 +1,5 @@
 import UIKit
 
-// MARK: - Router
-
 protocol OtherRoutable: BaseRoutable,
     AppUrlRoute,
     SafariRoute,

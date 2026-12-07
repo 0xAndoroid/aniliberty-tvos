@@ -1,7 +1,5 @@
 import UIKit
 
-// MARK: - Contracts
-
 protocol ActionSheetViewBehavior: AnyObject {
     func set(items: [ChoiceGroup])
 }

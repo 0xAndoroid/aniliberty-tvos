@@ -8,8 +8,6 @@
 
 import UIKit
 
-// MARK: - Router
-
 protocol LinkDeviceRoutable: BaseRoutable, BackRoute, AlertRoute {}
 
 final class LinkDeviceRouter: BaseRouter, LinkDeviceRoutable {}

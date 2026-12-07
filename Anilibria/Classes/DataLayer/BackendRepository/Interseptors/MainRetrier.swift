@@ -26,7 +26,6 @@ final class MainRetrier: LoadRetrier {
             .notConnectedToInternet,
             .networkConnectionLost,
         ].contains(error.code):
-            // don't retry
             completion(false)
         default:
             appConfig.updateBaseUrl(baseURL, attempts: retryNumber + 1).sink(

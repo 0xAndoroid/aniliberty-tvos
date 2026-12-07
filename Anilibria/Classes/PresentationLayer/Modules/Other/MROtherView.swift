@@ -1,7 +1,5 @@
 import UIKit
 
-// MARK: - View Controller
-
 final class OtherViewController: BaseViewController {
     @IBOutlet var userNameLabel: UILabel!
     @IBOutlet var authButton: UIButton!

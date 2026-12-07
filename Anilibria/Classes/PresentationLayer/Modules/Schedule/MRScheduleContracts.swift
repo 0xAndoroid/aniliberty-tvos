@@ -1,7 +1,5 @@
 import UIKit
 
-// MARK: - Contracts
-
 protocol ScheduleViewBehavior: WaitingBehavior {
     func set(items: [Schedule])
 }

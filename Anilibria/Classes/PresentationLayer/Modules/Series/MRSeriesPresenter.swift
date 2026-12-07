@@ -10,8 +10,6 @@ final class SeriesPart: DIPart {
     }
 }
 
-// MARK: - Presenter
-
 final class SeriesPresenter {
     private weak var view: SeriesViewBehavior!
     private var router: SeriesRoutable!

@@ -1,7 +1,5 @@
 import UIKit
 
-// MARK: - Contracts
-
 protocol SearchViewBehavior: AnyObject {
     func set(items: [SearchValue])
     func showSearchFailure()

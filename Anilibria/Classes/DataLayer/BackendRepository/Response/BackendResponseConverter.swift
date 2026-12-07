@@ -1,11 +1,5 @@
 import Foundation
 
-/// Protocol of convert NetworkResponse to pair (ResponseObject?, Error?).
-///
-/// This protocol required for initialisation of BackendConfiguration
-/// and response processing
-///
-/// For example see JsonResponseConverter
 protocol BackendResponseConverter: AnyObject {
     func convert<T: BackendAPIRequest>(request: T,
                                        response: NetworkResponse) -> (T.ResponseObject?, Error?)

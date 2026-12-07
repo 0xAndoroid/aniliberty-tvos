@@ -9,8 +9,6 @@ final class FilterPart: DIPart {
     }
 }
 
-// MARK: - Presenter
-
 public struct FilterRouteCommand: RouteCommand {
     let value: SeriesSearchData.Filter
 }

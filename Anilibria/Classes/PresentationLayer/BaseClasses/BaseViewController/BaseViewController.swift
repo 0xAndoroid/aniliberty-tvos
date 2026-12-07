@@ -144,7 +144,6 @@ class BaseViewController: UIViewController, WaitingBehavior, Loggable {
 
     @objc
     public func refresh() {
-        // override me
     }
 }
 

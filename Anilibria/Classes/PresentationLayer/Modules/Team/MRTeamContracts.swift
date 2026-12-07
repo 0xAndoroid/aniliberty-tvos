@@ -1,7 +1,5 @@
 import UIKit
 
-// MARK: - Contracts
-
 protocol TeamViewBehavior: WaitingBehavior, RefreshBehavior {
     func set(items: [TeamGroup])
     func scrollToTop()

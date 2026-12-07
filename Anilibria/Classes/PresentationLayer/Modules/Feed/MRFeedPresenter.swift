@@ -10,8 +10,6 @@ final class FeedPart: DIPart {
     }
 }
 
-// MARK: - Presenter
-
 final class FeedPresenter {
     private weak var view: FeedViewBehavior!
     private var router: FeedRoutable!

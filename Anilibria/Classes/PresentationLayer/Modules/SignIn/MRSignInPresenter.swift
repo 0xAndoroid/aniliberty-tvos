@@ -10,8 +10,6 @@ final class SignInPart: DIPart {
     }
 }
 
-// MARK: - Presenter
-
 final class SignInPresenter {
     private weak var view: SignInViewBehavior!
     private var router: SignInRoutable!

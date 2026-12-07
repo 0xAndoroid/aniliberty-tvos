@@ -1,8 +1,6 @@
 import UIKit
 import Combine
 
-// MARK: - View Controller
-
 final class SeriesViewController: BaseViewController {
     @IBOutlet var scrollView: UIScrollView!
     @IBOutlet var titleLabel: UILabel!

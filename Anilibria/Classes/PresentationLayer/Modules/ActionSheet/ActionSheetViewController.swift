@@ -9,8 +9,6 @@
 import UIKit
 import Combine
 
-// MARK: - View Controller
-
 final class ActionSheetViewController: BaseCollectionViewController {
     @IBOutlet var collectionHeightConstraint: NSLayoutConstraint!
     @IBOutlet var bottomConstraint: NSLayoutConstraint!

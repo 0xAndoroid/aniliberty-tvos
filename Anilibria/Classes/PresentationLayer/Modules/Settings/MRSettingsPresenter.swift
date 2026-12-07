@@ -10,8 +10,6 @@ final class SettingsPart: DIPart {
     }
 }
 
-// MARK: - Presenter
-
 final class SettingsPresenter {
     private weak var view: SettingsViewBehavior!
     private var router: SettingsRoutable!

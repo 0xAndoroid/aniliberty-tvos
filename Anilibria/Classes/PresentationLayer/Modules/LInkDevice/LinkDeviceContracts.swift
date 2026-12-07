@@ -8,8 +8,6 @@
 
 import Foundation
 
-// MARK: - Contracts
-
 protocol LinkDeviceBehavior: WaitingBehavior {
 }
 

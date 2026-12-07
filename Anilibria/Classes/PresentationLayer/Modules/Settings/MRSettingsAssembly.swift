@@ -10,8 +10,6 @@ final class SettingsAssembly {
     }
 }
 
-// MARK: - Route
-
 protocol SettingsRoute {
     func openSettings()
 }

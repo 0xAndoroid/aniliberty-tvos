@@ -9,8 +9,6 @@ final class ActionSheetPart: DIPart {
     }
 }
 
-// MARK: - Presenter
-
 final class ActionSheetPresenter {
     private weak var view: ActionSheetViewBehavior!
     private var router: ActionSheetRoutable!

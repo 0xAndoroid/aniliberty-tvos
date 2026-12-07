@@ -10,8 +10,6 @@ final class TeamPart: DIPart {
     }
 }
 
-// MARK: - Presenter
-
 final class TeamPresenter {
     private weak var view: TeamViewBehavior!
     private var router: TeamRoutable!

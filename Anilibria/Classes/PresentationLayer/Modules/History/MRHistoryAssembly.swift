@@ -10,8 +10,6 @@ final class HistoryAssembly {
     }
 }
 
-// MARK: - Route
-
 protocol HistoryRoute {
     func openHistory()
 }

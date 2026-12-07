@@ -1,8 +1,6 @@
 import UIKit
 import Combine
 
-// MARK: - View Controller
-
 final class SettingsViewController: BaseViewController {
     @IBOutlet var commonTitleLabel: UILabel!
 

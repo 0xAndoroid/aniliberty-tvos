@@ -1,7 +1,5 @@
 import UIKit
 
-// MARK: - Contracts
-
 protocol MainContainerViewBehavior: WaitingBehavior {
     func set(items: [MenuItem])
     func set(selected: MenuItemType)

@@ -10,8 +10,6 @@ final class CatalogPart: DIPart {
     }
 }
 
-// MARK: - Presenter
-
 final class CatalogPresenter {
     private weak var view: CatalogViewBehavior!
     private var router: CatalogRoutable!
