@@ -1,8 +1,6 @@
 import Combine
 import UIKit
 
-// MARK: - View Controller
-
 final class SignInViewController: BaseViewController {
     @IBOutlet var loginField: MRTextField!
     @IBOutlet var passwordField: MRTextField!

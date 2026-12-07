@@ -1,7 +1,5 @@
 import UIKit
 
-// MARK: - View Controller
-
 final class CatalogViewController: BaseCollectionViewController {
     var handler: CatalogEventHandler!
 

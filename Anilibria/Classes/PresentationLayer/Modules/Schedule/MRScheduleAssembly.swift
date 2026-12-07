@@ -11,8 +11,6 @@ final class ScheduleAssembly {
     }
 }
 
-// MARK: - Route
-
 protocol ScheduleRoute {
     func openWeekSchedule()
 }

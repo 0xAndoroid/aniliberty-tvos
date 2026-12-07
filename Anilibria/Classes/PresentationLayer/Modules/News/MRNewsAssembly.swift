@@ -10,8 +10,6 @@ final class NewsAssembly {
     }
 }
 
-// MARK: - Route
-
 protocol NewsRoute {}
 
 extension NewsRoute where Self: RouterProtocol {}

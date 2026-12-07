@@ -48,7 +48,6 @@ enum GenerationScript {
     }
 }
 
-// MARK: - xcstrings decoding
 struct Localizable: Decodable {
     let strings: [String: Translation]
 }
@@ -87,8 +86,6 @@ struct Substitution: Decodable {
 struct Variations: Decodable {
     let plural: [String: TranslationData]
 }
-
-// MARK: - File structure
 
 final class Node {
     let name: String
@@ -207,8 +204,6 @@ struct NodeValue {
     }
 }
 
-// MARK: - Detect Specifiers
-
 enum StringSpecifier: String {
     case object = "String"
     case float = "Float"
@@ -235,25 +230,20 @@ enum StringSpecifier: String {
     static func get(from formatString: String) -> [StringSpecifier] {
         let range = NSRange(location: 0, length: (formatString as NSString).length)
 
-        // Extract the list of chars (conversion specifiers) and their optional positional specifier
         let chars = regexp.matches(in: formatString, options: [], range: range)
             .compactMap { match -> (String, Int?)? in
                 let range: NSRange
                 if match.range(at: 3).location != NSNotFound {
-                    // [dioux] are in range #3 because in #2 there may be length modifiers (like in "lld")
                     range = match.range(at: 3)
                 } else {
-                    // otherwise, no length modifier, the conversion specifier is in #2
                     range = match.range(at: 2)
                 }
                 let char = (formatString as NSString).substring(with: range)
 
                 let posRange = match.range(at: 1)
                 if posRange.location == NSNotFound {
-                    // No positional specifier
                     return (char, nil)
                 } else {
-                    // Remove the "$" at the end of the positional specifier, and convert to Int
                     let posRange1 = NSRange(location: posRange.location, length: posRange.length - 1)
                     let posString = (formatString as NSString).substring(with: posRange1)
                     let pos = Int(posString)
@@ -268,13 +258,9 @@ enum StringSpecifier: String {
     }
 
     private static let regexp: NSRegularExpression = {
-        // %d/%i/%o/%u/%x with their optional length modifiers like in "%lld"
         let patternInt = "(?:h|hh|l|ll|q|z|t|j)?([dioux])"
-        // valid flags for float
         let patternFloat = "[aefg]"
-        // like in "%3$" to make positional specifiers
         let position = "(\\d+\\$)?"
-        // precision like in "%1.2f"
         let precision = "[-+# 0]?\\d?(?:\\.\\d)?"
 
         do {
@@ -309,9 +295,8 @@ enum StringSpecifier: String {
             }
         }
 
-        // Omit any holes (i.e. position without a placeholder defined)
         return list
-            .sorted { $0.0 < $1.0 } // Sort by key, i.e. the positional value
+            .sorted { $0.0 < $1.0 }
             .map { $0.value }
     }
 }

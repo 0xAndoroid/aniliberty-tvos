@@ -10,8 +10,6 @@ final class CatalogAssembly {
     }
 }
 
-// MARK: - Route
-
 protocol CatalogRoute {
     func openCatalog(data: SeriesSearchData)
 }

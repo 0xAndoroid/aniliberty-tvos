@@ -18,8 +18,6 @@ final class RestorePasswordAssembly {
     }
 }
 
-// MARK: - Route
-
 protocol RestorePasswordRoute {
     func showRestoreScreen()
 }

@@ -36,7 +36,6 @@ public class DependenciesConfigurationBase: DependenciesConfiguration, Loggable 
     }
 
     private func setupModulesDependencies() {
-        // logger
         let logger = Logger()
         let swiftyLogger = SimpleLogger()
         logger.setupLogger(swiftyLogger)

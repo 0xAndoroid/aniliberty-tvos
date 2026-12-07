@@ -1,7 +1,5 @@
 import UIKit
 
-// MARK: - Contracts
-
 protocol HistoryViewBehavior: WaitingBehavior {
     func set(items: [Series])
 }

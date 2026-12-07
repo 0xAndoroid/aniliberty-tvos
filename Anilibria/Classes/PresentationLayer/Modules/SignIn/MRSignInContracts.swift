@@ -1,7 +1,5 @@
 import UIKit
 
-// MARK: - Contracts
-
 protocol SignInViewBehavior: WaitingBehavior {
     func set(providers: [AuthProvider])
 }

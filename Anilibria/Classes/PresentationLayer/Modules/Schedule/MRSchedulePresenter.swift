@@ -10,8 +10,6 @@ final class SchedulePart: DIPart {
     }
 }
 
-// MARK: - Presenter
-
 final class SchedulePresenter {
     private weak var view: ScheduleViewBehavior!
     private var router: ScheduleRoutable!

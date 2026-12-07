@@ -8,8 +8,6 @@
 
 import UIKit
 
-// MARK: - Router
-
 protocol UserCollectionRoutable: BaseRoutable, SeriesRoute, FilterRoute {}
 
 final class UserCollectionRouter: BaseRouter, UserCollectionRoutable {}

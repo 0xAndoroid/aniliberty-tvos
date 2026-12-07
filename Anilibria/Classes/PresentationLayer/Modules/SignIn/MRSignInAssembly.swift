@@ -10,8 +10,6 @@ final class SignInAssembly {
     }
 }
 
-// MARK: - Route
-
 protocol SignInRoute {
     func signInScreen()
 }

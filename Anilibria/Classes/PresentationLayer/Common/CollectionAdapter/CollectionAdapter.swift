@@ -104,7 +104,6 @@ class CollectionViewAdapter: NSObject {
     }
 }
 
-// MARK: - UICollectionViewDelegateFlowLayout
 extension CollectionViewAdapter: UICollectionViewDelegate {
 
     func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
@@ -126,7 +125,6 @@ extension CollectionViewAdapter: UICollectionViewDelegate {
     }
 }
 
-// MARK: - UIScrollViewDelegate
 extension CollectionViewAdapter {
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         scrollViewDelegate?.scrollViewDidScroll?(scrollView)

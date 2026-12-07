@@ -9,8 +9,6 @@ final class MainContainerPart: DIPart {
     }
 }
 
-// MARK: - Presenter
-
 final class MainContainerPresenter {
     private weak var view: MainContainerViewBehavior!
     private let menuService: MenuService

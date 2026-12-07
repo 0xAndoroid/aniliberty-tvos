@@ -10,8 +10,6 @@ final class FeedAssembly {
     }
 }
 
-// MARK: - Route
-
 protocol FeedRoute {}
 
 extension FeedRoute where Self: RouterProtocol {}

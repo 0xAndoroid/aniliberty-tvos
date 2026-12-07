@@ -1,7 +1,5 @@
 import UIKit
 
-// MARK: - Contracts
-
 protocol SeriesViewBehavior: WaitingBehavior, RefreshBehavior {
     func set(series: Series)
     func set(episodes: EpisodesViewModel)

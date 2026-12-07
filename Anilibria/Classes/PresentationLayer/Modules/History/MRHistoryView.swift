@@ -1,7 +1,5 @@
 import UIKit
 
-// MARK: - View Controller
-
 final class HistoryViewController: BaseCollectionViewController {
     var handler: HistoryEventHandler!
 

@@ -8,7 +8,6 @@
 
 import Foundation
 
-// Migration from old format
 extension HistoryRepositoryImp {
     private struct HistoryHolder: Codable {
         var items: [HistoryData]

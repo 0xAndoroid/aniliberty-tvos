@@ -45,7 +45,6 @@ final class Logger {
     internal var disabledSymbols = Set<String>()
     fileprivate(set) static var sharedInstance = Logger()
 
-    /// Overrides shared instance, useful for testing
     static func setSharedInstance(_ logger: Logger) {
         self.sharedInstance = logger
     }

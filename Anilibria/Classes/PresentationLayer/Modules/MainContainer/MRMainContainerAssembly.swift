@@ -6,8 +6,6 @@ final class MainContainerAssembly {
     }
 }
 
-// MARK: - pages
-
 typealias MenuControllerData = (type: MenuItemType, controller: UIViewController)
 public final class MenuItemsControllersFactory {
 

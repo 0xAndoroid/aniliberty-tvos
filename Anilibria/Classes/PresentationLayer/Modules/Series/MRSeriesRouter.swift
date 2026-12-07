@@ -1,7 +1,5 @@
 import UIKit
 
-// MARK: - Router
-
 protocol SeriesRoutable: BaseRoutable,
                          BackRoute,
                          PlayerRoute,

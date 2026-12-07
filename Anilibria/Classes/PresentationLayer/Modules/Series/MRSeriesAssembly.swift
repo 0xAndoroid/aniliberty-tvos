@@ -10,8 +10,6 @@ final class SeriesAssembly {
     }
 }
 
-// MARK: - Route
-
 protocol SeriesRoute {
     func open(series: Series)
 }

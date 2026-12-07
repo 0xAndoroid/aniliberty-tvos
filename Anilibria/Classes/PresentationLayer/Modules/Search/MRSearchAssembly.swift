@@ -10,8 +10,6 @@ final class SearchAssembly {
     }
 }
 
-// MARK: - Route
-
 protocol SearchRoute {
     func openSearchScreen()
 }

@@ -9,8 +9,6 @@
 import UIKit
 import Combine
 
-// MARK: - View Controller
-
 protocol UserCollectionViewModelProtocol: SeriesViewModelProtocol {
     var activityBehavior: (any ActivityBehavior)? { get set }
     var filterActive: AnyPublisher<Bool, Never> { get }

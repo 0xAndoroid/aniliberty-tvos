@@ -2,8 +2,6 @@ import Combine
 import UIKit
 import AVKit
 
-// MARK: - View Controller
-
 final class PlayerViewController: BaseViewController {
     @IBOutlet var titleLabel: UILabel!
     @IBOutlet var pipButton: UIButton!

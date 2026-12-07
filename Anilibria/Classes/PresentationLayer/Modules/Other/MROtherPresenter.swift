@@ -10,8 +10,6 @@ final class OtherPart: DIPart {
     }
 }
 
-// MARK: - Presenter
-
 final class OtherPresenter {
     private weak var view: OtherViewBehavior!
     private var router: OtherRoutable!

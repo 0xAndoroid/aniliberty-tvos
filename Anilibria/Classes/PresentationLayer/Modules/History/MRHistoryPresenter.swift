@@ -10,8 +10,6 @@ final class HistoryPart: DIPart {
     }
 }
 
-// MARK: - Presenter
-
 final class HistoryPresenter {
     private weak var view: HistoryViewBehavior!
     private var router: HistoryRoutable!

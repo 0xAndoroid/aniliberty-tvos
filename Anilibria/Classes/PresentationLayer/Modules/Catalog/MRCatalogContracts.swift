@@ -1,7 +1,5 @@
 import UIKit
 
-// MARK: - Contracts
-
 protocol CatalogViewBehavior: WaitingBehavior, RefreshBehavior {
     func set(model: CatalogViewModel)
     func scrollToTop()

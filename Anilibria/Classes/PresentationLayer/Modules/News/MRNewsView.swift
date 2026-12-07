@@ -1,7 +1,5 @@
 import UIKit
 
-// MARK: - View Controller
-
 final class NewsViewController: BaseCollectionViewController {
     var handler: NewsEventHandler!
 

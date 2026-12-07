@@ -10,8 +10,6 @@ final class TeamAssembly {
     }
 }
 
-// MARK: - Route
-
 protocol TeamRoute {
     func openTeam()
 }

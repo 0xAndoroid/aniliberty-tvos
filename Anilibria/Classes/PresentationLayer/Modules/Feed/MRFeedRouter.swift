@@ -1,7 +1,5 @@
 import UIKit
 
-// MARK: - Router
-
 protocol FeedRoutable: BaseRoutable,
     AppUrlRoute,
     ScheduleRoute,
