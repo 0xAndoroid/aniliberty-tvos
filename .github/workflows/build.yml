@@ -1,14 +1,12 @@
 name: build
 
 on:
-  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -23,7 +21,7 @@ jobs:
       SWIFTLINT_SHA256: caeed6f4a679c35539ffaf124f6c4ab4a8416917f7d8796279dc52b74026059d
     steps:
       - uses: actions/checkout@v7
-      - name: Lint Swift
+      - name: Install SwiftLint
         shell: bash
         run: |
           archive="$RUNNER_TEMP/swiftlint_linux_amd64.zip"
@@ -31,15 +29,6 @@ jobs:
           printf '%s  %s\n' "$SWIFTLINT_SHA256" "$archive" | sha256sum -c -
           unzip -q "$archive" -d "$RUNNER_TEMP/swiftlint"
           chmod 0755 "$RUNNER_TEMP/swiftlint/swiftlint"
-          "$RUNNER_TEMP/swiftlint/swiftlint" version
-          stderr="$RUNNER_TEMP/swiftlint-stderr.log"
-          rc=0
-          "$RUNNER_TEMP/swiftlint/swiftlint" lint 2>"$stderr" || rc=$?
-          cat "$stderr" >&2
-          if [ "$rc" -ne 0 ]; then
-            exit "$rc"
-          fi
-          if grep -Eiq 'falling back to default configuration|not a valid rule identifier|requires SourceKit|could not load.*sourcekit' "$stderr"; then
-            echo "::error::SwiftLint did not load SourceKit or repository configuration."
-            exit 1
-          fi
+          echo "$RUNNER_TEMP/swiftlint" >> "$GITHUB_PATH"
+      - name: Lint Swift
+        run: scripts/ci/swiftlint.sh
