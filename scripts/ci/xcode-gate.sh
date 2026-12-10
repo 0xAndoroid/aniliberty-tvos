@@ -28,6 +28,15 @@ if [[ ! -d $DEVELOPER_DIR ]]; then
   exit 2
 fi
 
+slot_bin=
+if [[ $mode == nightly && ${NIGHTLY_RUNNER_TARGET:-} == macbook-home ]]; then
+  slot_bin=${CI_IOS_SLOT_BIN:-}
+  if [[ ! -x $slot_bin ]]; then
+    echo "::error::macbook-home requires an executable CI_IOS_SLOT_BIN: $slot_bin" >&2
+    exit 2
+  fi
+fi
+
 derived_data="$RUNNER_TEMP/derived-data"
 spm_dir="$RUNNER_TEMP/spm"
 mkdir -p "$derived_data" "$spm_dir"
@@ -84,14 +93,16 @@ wait_for_host_gate() {
       return 2
     fi
 
-    if [[ $pressure == 1 ]] && LC_ALL=C awk -v l="$load1" 'BEGIN { exit !(l < 36) }'; then
+    if [[ $pressure == 1 ]] && { [[ -n $slot_bin ]] || LC_ALL=C awk -v l="$load1" 'BEGIN { exit !(l < 36) }'; }; then
       echo "host gate: memory pressure level $pressure, load1 $load1; starting $label"
       return 0
     fi
 
     now=$(date +%s)
     if (( now >= deadline )); then
-      echo "::error::host gate: memory pressure level $pressure, load1 $load1 (need pressure=1 and load1<36) for ${wait_secs}s; refusing $label" >&2
+      local required="pressure=1"
+      if [[ -z $slot_bin ]]; then required+=" and load1<36"; fi
+      echo "::error::host gate: memory pressure level $pressure, load1 $load1 (need $required) for ${wait_secs}s; refusing $label" >&2
       return 1
     fi
 
@@ -116,12 +127,18 @@ run_xcodebuild() {
     return "$rc"
   fi
 
+  local cmd=(
+    xcodebuild
+    -project Anilibria.xcodeproj
+    -derivedDataPath "$derived_data"
+    -clonedSourcePackagesDirPath "$spm_dir"
+    "$@"
+  )
+  if [[ -n $slot_bin ]]; then
+    cmd=("$slot_bin" run build --label ci-aniliberty-build --with-jobs -- "${cmd[@]}")
+  fi
   echo "::group::$label"
-  xcodebuild \
-    -project Anilibria.xcodeproj \
-    -derivedDataPath "$derived_data" \
-    -clonedSourcePackagesDirPath "$spm_dir" \
-    "$@" || rc=$?
+  "${cmd[@]}" || rc=$?
   echo "::endgroup::"
 
   step_end=$(date +%s)

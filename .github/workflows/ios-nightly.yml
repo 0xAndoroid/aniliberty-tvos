@@ -1,8 +1,6 @@
 name: iOS & tvOS Nightly
 
 on:
-  schedule:
-    - cron: '0 7 * * *'
   workflow_dispatch:
     inputs:
       force:
@@ -10,6 +8,12 @@ on:
         required: false
         type: boolean
         default: false
+      runner:
+        description: Self-hosted macOS runner target
+        required: false
+        type: choice
+        options: [macbook-home, studio]
+        default: macbook-home
 
 concurrency:
   group: ios-nightly-${{ github.ref }}
@@ -42,10 +46,17 @@ jobs:
   ios-nightly:
     needs: plan
     if: needs.plan.outputs.run == 'true'
-    runs-on: [self-hosted, macOS, ARM64, studio, tvos]
+    runs-on: ${{ inputs.runner == 'studio' && fromJSON('["self-hosted","macOS","ARM64","studio","tvos"]') || fromJSON('["self-hosted","macOS","ARM64","macbook-home","tvos"]') }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
       - name: Run nightly Xcode gate
+        id: gate
         shell: bash
+        env:
+          NIGHTLY_RUNNER_TARGET: ${{ inputs.runner }}
         run: scripts/ci/xcode-gate.sh nightly
+      - name: Confirm host alive on failure
+        if: failure() && steps.gate.outcome == 'failure'
+        shell: bash
+        run: echo "Nightly gate failed while runner ${RUNNER_NAME:-unknown} remained connected."

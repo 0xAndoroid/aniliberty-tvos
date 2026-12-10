@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Skip scheduled/manual iOS & tvOS nightly builds when HEAD already has a completed run."""
+"""Skip iOS & tvOS nightly builds when HEAD already has a completed gate verdict."""
 
 import json
 import os
@@ -12,6 +12,22 @@ WORKFLOW_FILE = "ios-nightly.yml"
 WORKFLOW_PATH = f".github/workflows/{WORKFLOW_FILE}"
 TARGET_JOB_NAME = "ios-nightly"
 COMPLETED_CONCLUSIONS = frozenset({"success", "failure"})
+
+
+def has_gate_verdict(job: dict) -> bool:
+    if job.get("conclusion") == "success":
+        return True
+    if job.get("conclusion") != "failure":
+        return False
+    completed = {
+        step["name"]: step.get("conclusion")
+        for step in job.get("steps") or []
+        if step.get("status") == "completed"
+    }
+    return (
+        completed.get("Run nightly Xcode gate") == "failure"
+        and completed.get("Confirm host alive on failure") == "success"
+    )
 
 
 def gh_api_pages(endpoint: str, *args: str) -> list[dict]:
@@ -91,7 +107,7 @@ def find_completed_nightly_run(
             if (
                 job.get("name") == TARGET_JOB_NAME
                 and job.get("status") == "completed"
-                and job.get("conclusion") in COMPLETED_CONCLUSIONS
+                and has_gate_verdict(job)
             ):
                 return job["conclusion"], run.get("html_url", f"run {run_id}")
 
