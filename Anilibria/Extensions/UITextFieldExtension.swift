@@ -4,7 +4,8 @@ import UIKit
 extension UITextField {
     @IBInspectable var placeHolderColor: UIColor? {
         get {
-            return self.placeHolderColor
+            guard let attributedPlaceholder, attributedPlaceholder.length > 0 else { return nil }
+            return attributedPlaceholder.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? UIColor
         }
         set {
             if let value = newValue {
@@ -28,12 +29,6 @@ public extension UITextField {
             .publisher(for: UITextField.textDidChangeNotification, object: self)
             .map { ($0.object as? UITextField)?.text }
             .merge(with: publisher(for: \.text))
-            .eraseToAnyPublisher()
-    }
-
-    var hasAnyCharacter: AnyPublisher<Bool, Never> {
-        return textPublisher
-            .map { $0?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false }
             .eraseToAnyPublisher()
     }
 }

@@ -80,7 +80,7 @@ public struct Series: Codable, Hashable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let urlConverter = URLConverter()
         let dateConverter = DateConverter()
-        let atributedContverter = AttributedConverter(css: Css.text())
+        let attributedConverter = AttributedConverter(css: Css.text())
         id = try container.decode(required: .id)
         type = container.decode(.type)
         year = container.decode(.year)
@@ -97,7 +97,7 @@ public struct Series: Codable, Hashable {
         ageRating = container.decode(.ageRating)
         publishDay = container.decode(.publishDay)
         originalDesc = container.decode(.originalDesc) ?? ""
-        desc = atributedContverter.convert(from: originalDesc)
+        desc = attributedConverter.convert(from: originalDesc)
         notification = container.decode(.notification) ?? ""
         episodesTotal = container.decode(.episodesTotal)
         isInProduction = container.decode(.isInProduction) ?? false
@@ -123,6 +123,7 @@ public struct Series: Codable, Hashable {
     }
 
     public func encode(to encoder: Encoder) throws {
+        let dateConverter = DateConverter()
         encoder.apply(CodingKeys.self) { container in
             container[.id] = id
             container[.type] = type
@@ -131,9 +132,9 @@ public struct Series: Codable, Hashable {
             container[.alias] = alias
             container[.season] = season
             container[.poster][.src] = poster?.absoluteString
-            container[.freshAt] = freshAt
-            container[.createdAt] = createdAt
-            container[.updatedAt] = updatedAt
+            container[.freshAt] = dateConverter.convert(from: freshAt)
+            container[.createdAt] = dateConverter.convert(from: createdAt)
+            container[.updatedAt] = dateConverter.convert(from: updatedAt)
             container[.isOngoing] = isOngoing
             container[.ageRating] = ageRating
             container[.publishDay] = publishDay

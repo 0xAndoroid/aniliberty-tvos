@@ -9,7 +9,3 @@ final class NewsAssembly {
         return module
     }
 }
-
-protocol NewsRoute {}
-
-extension NewsRoute where Self: RouterProtocol {}

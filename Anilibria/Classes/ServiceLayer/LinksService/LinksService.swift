@@ -17,8 +17,6 @@ protocol LinksService: AnyObject {
 final class LinksServiceImp: LinksService {
     private let linksRepository: LinksRepository
 
-    private var bag = Set<AnyCancellable>()
-
     init(linksRepository: LinksRepository) {
         self.linksRepository = linksRepository
     }

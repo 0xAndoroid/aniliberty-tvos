@@ -11,8 +11,6 @@ final class SettingsViewController: BaseViewController {
 
     var handler: SettingsEventHandler!
 
-    // MARK: - Life cycle
-
     override func setupStrings() {
         super.setupStrings()
         self.handler.didLoad()

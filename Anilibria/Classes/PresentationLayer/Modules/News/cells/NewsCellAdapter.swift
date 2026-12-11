@@ -9,8 +9,6 @@
 import UIKit
 
 final class NewsCellAdapter: BaseCellAdapter<News> {
-    private var size: CGSize?
-    private var width: CGFloat?
     private var selectAction: ((News) -> Void)?
 
     init(viewModel: News, select: ((News) -> Void)?) {

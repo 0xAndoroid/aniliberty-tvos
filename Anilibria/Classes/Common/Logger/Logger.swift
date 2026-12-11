@@ -42,7 +42,6 @@ protocol LoggerType {
 
 final class Logger {
     internal var activeLogger: LoggerType?
-    internal var disabledSymbols = Set<String>()
     fileprivate(set) static var sharedInstance = Logger()
 
     static func setSharedInstance(_ logger: Logger) {
@@ -54,22 +53,7 @@ final class Logger {
         self.activeLogger = logger
     }
 
-    func ignoreClass(_ type: AnyClass) {
-        self.disabledSymbols.insert(String(describing: type))
-    }
-
-    func ignoreTag(_ tag: LogTag) {
-        self.disabledSymbols.insert(tag.rawValue)
-    }
-
     func log(_ level: LogLevel, tag: LogTag, className: String, _ message: String) {
-        guard self.logAllowed(tag, className: className) else {
-            return
-        }
         self.activeLogger?.log(level, tag: tag, className: className, message)
-    }
-
-    fileprivate func logAllowed(_ tag: LogTag, className: String) -> Bool {
-        return !self.disabledSymbols.contains(className) && !self.disabledSymbols.contains(tag.rawValue)
     }
 }

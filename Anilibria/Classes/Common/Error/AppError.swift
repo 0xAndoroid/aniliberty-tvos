@@ -5,7 +5,6 @@ public protocol ErrorDisplayable {
 }
 
 public enum AppError: Error {
-    private static let errorDomain: String = "MRKitErrorDomain"
 
     case error(code: MRKitErrorCode)
     case network(statusCode: Int)

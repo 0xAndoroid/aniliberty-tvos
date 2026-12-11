@@ -62,8 +62,6 @@ final class SeriesViewController: BaseViewController {
         .set(color: .Text.main)
         .set(font: UIFont.font(ofSize: 16, weight: .regular))
 
-    // MARK: - Life cycle
-
     override func viewDidLoad() {
         super.viewDidLoad()
         self.setupNavigationButtons()
@@ -240,10 +238,6 @@ extension SeriesViewController: SeriesViewBehavior {
             self?.favoriteView.isLoading = false
         }
         return activity
-    }
-
-    func can(favorite: Bool) {
-        self.favoriteView.isUserInteractionEnabled = favorite
     }
 
     func set(playInfo: String?) {

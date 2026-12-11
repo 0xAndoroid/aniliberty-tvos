@@ -32,10 +32,6 @@ final class MenuServiceImp: MenuService {
     }
 
     func setMenuItem(type: MenuItemType) {
-        self.setMenuItem(type: type, animated: true)
-    }
-
-    func setMenuItem(type: MenuItemType, animated: Bool) {
         self.currentItem.send(type)
     }
 

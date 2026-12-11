@@ -38,10 +38,6 @@ struct PlayItem {
             self.quality = quality
             self.url = videoUrl
         }
-        set(time: startTime)
-    }
-
-    private mutating func set(time: Double) {
-        self.startTime = time
+        self.startTime = startTime
     }
 }

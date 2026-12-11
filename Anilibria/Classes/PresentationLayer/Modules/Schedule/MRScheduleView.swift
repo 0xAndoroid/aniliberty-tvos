@@ -3,8 +3,6 @@ import UIKit
 final class ScheduleViewController: BaseCollectionViewController {
     var handler: ScheduleEventHandler!
 
-    // MARK: - Life cycle
-
     override func viewDidLoad() {
         super.viewDidLoad()
         self.handler.didLoad()

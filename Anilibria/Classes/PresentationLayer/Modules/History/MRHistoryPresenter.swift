@@ -18,12 +18,9 @@ final class HistoryPresenter {
     private var bag = Set<AnyCancellable>()
 
     let playerService: PlayerService
-    let mainService: MainService
 
-    init(playerService: PlayerService,
-         mainService: MainService) {
+    init(playerService: PlayerService) {
         self.playerService = playerService
-        self.mainService = mainService
     }
 }
 
@@ -82,20 +79,9 @@ extension HistoryPresenter: HistoryEventHandler {
     }
 
     private func showItems() {
-        DispatchQueue.global().async { [weak self] in
-            guard var result = self?.items, let query = self?.query else {
-                return
-            }
-
-            if query.isEmpty == false {
-                result = result.filter {
-                    ($0.name?.main ?? "").contains(where: { $0.lowercased().contains(query) })
-                }
-            }
-
-            DispatchQueue.main.async { [weak self] in
-                self?.view.set(items: result)
-            }
+        let result = query.isEmpty ? items : items.filter {
+            ($0.name?.main ?? "").lowercased().contains(query)
         }
+        view.set(items: result)
     }
 }

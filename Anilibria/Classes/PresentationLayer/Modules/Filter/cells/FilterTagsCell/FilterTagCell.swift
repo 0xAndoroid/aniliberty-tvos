@@ -5,9 +5,6 @@ public final class FilterTagCell: RippleViewCell {
     @IBOutlet var backView: UIView!
 
     private var bag: Any?
-    private static let titleBuilder: AttributeStringBuilder = AttributeStringBuilder()
-        .set(font: UIFont.font(ofSize: 15, weight: .regular))
-
     func configure(_ item: FilterTag) {
         renderSelect(item.isSelected, animated: false)
         self.titleLabel.text = item.displayValue

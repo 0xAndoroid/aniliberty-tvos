@@ -22,8 +22,6 @@ final class PlayerAssembly {
     }
 }
 
-// MARK: - Route
-
 protocol PlayerRoute {
     func openPlayer(userID: Int?, series: Series, episode: PlaylistItem?)
 }
@@ -40,7 +38,7 @@ extension PlayerRoute where Self: RouterProtocol {
                       from: controller,
                       use: BlurPresentationController.self,
                       configure: {
-                          $0.isBlured = false
+                          $0.isBlurred = false
                           $0.transformation = ScaleTransformation()
         }).move()
     }

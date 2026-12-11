@@ -18,8 +18,6 @@ final class UserCollectionsViewController: BaseCollectionViewController {
     var pages: Dictionary<UserCollectionKey, UIViewController> = [:]
     private var keysSection: UserCollectionKeySectionAdapter?
 
-    // MARK: - Life cycle
-
     override func viewDidLoad() {
         defaultBottomInset = 0
         super.viewDidLoad()

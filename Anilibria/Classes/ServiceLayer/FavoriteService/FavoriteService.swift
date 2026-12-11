@@ -25,11 +25,7 @@ protocol FavoriteService: AnyObject {
 
 final class FavoriteServiceImp: FavoriteService {
     let backendRepository: BackendRepository
-    private var favoriteIDsTime: Date?
-    private var favoriteIDs: Set<Int> = []
     private let updates = PassthroughSubject<FavoriteUpdates, Never>()
-
-    private var bag = Set<AnyCancellable>()
 
     init(backendRepository: BackendRepository) {
         self.backendRepository = backendRepository
@@ -42,21 +38,13 @@ final class FavoriteServiceImp: FavoriteService {
     }
 
     func getFavoriteState(for seriesID: Int) -> AnyPublisher<Bool, Error> {
-        if let favoriteIDsTime, Date().distance(to: favoriteIDsTime) > 60 * 60  {
-            return .just(favoriteIDs.contains(seriesID))
-        }
-
         return Deferred { [unowned self] in
             let request = FavoriteIDsRequest()
             return self.backendRepository
                 .request(request)
         }
         .receive(on: DispatchQueue.main)
-        .map { [unowned self] in
-            self.favoriteIDs = Set($0)
-            self.favoriteIDsTime = Date()
-            return favoriteIDs.contains(seriesID)
-        }
+        .map { $0.contains(seriesID) }
         .eraseToAnyPublisher()
     }
 
@@ -79,10 +67,8 @@ final class FavoriteServiceImp: FavoriteService {
                 .request(request)
                 .map { _ in
                     if add {
-                        self.favoriteIDs.insert(series.id)
                         self.updates.send(.added(series))
                     } else {
-                        self.favoriteIDs.remove(series.id)
                         self.updates.send(.deleted(series))
                     }
                 }
@@ -101,7 +87,7 @@ final class FavoriteServiceImp: FavoriteService {
                     data.genres = genres
                     return data
                 })
-                .zip(self.fetchSortings(), { data, value in
+                .zip(self.fetchSortingOptions(), { data, value in
                     var result = data
                     result.sortings = value
                     return result
@@ -145,7 +131,7 @@ final class FavoriteServiceImp: FavoriteService {
         .eraseToAnyPublisher()
     }
 
-    private func fetchSortings() -> AnyPublisher<[Sorting], Error> {
+    private func fetchSortingOptions() -> AnyPublisher<[Sorting], Error> {
         return Deferred { [unowned self] in
             let request = FavoriteFilterSortingRequest()
             return self.backendRepository

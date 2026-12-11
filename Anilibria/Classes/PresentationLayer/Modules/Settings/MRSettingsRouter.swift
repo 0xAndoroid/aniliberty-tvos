@@ -1,5 +1,5 @@
 import UIKit
 
-protocol SettingsRoutable: BaseRoutable, ActionSheetRoute, PermissionRoute {}
+protocol SettingsRoutable: BaseRoutable, ActionSheetRoute {}
 
 final class SettingsRouter: BaseRouter, SettingsRoutable {}

@@ -34,11 +34,7 @@ protocol UserCollectionsService: AnyObject {
 
 final class UserCollectionsServiceImp: UserCollectionsService {
     let backendRepository: BackendRepository
-    private var collectionsMetadataTime: Date?
-    private var collectionsMetadata: [Int: UserCollectionType] = [:]
     private let updates = PassthroughSubject<UserCollectionsUpdates, Never>()
-
-    private var bag = Set<AnyCancellable>()
 
     init(backendRepository: BackendRepository) {
         self.backendRepository = backendRepository
@@ -51,24 +47,13 @@ final class UserCollectionsServiceImp: UserCollectionsService {
     }
 
     func getCollection(for seriesID: Int) -> AnyPublisher<UserCollectionType?, Error> {
-        if let collectionsMetadataTime, Date().distance(to: collectionsMetadataTime) > 60 * 60  {
-            return .just(collectionsMetadata[seriesID])
-        }
-
         return Deferred { [unowned self] in
             let request = GetUserCollectionDataRequest()
             return self.backendRepository
                 .request(request)
         }
         .receive(on: DispatchQueue.main)
-        .map { [unowned self] in
-            self.collectionsMetadata.removeAll()
-            $0.forEach { data in
-                self.collectionsMetadata[data.seriesID] = data.collectionType
-            }
-            self.collectionsMetadataTime = Date()
-            return collectionsMetadata[seriesID]
-        }
+        .map { $0.last(where: { $0.seriesID == seriesID })?.collectionType }
         .eraseToAnyPublisher()
     }
 
@@ -90,7 +75,6 @@ final class UserCollectionsServiceImp: UserCollectionsService {
             return self.backendRepository
                 .request(request)
                 .map { _ in
-                    self.collectionsMetadata[series.id] = to
                     self.updates.send(.added(series, to: to, from: from))
                 }
         }
@@ -105,7 +89,6 @@ final class UserCollectionsServiceImp: UserCollectionsService {
             return self.backendRepository
                 .request(request)
                 .map { _ in
-                    self.collectionsMetadata[series.id] = nil
                     self.updates.send(.deleted(series, type: collection))
                 }
         }

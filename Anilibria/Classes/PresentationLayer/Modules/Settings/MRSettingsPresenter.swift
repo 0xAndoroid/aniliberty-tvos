@@ -17,14 +17,11 @@ final class SettingsPresenter {
     private var playerSettings: PlayerSettings?
 
     private let playerService: PlayerService
-    private let sessionService: SessionService
 
     private var bag = Set<AnyCancellable>()
 
-    init(playerService: PlayerService,
-         sessionService: SessionService) {
+    init(playerService: PlayerService) {
         self.playerService = playerService
-        self.sessionService = sessionService
     }
 }
 

@@ -11,7 +11,6 @@ import Foundation
 public enum PlayerStatus {
     case unknown
     case failed
-    case radyToPlay
     case playing
     case pause
     case waitingToPlay

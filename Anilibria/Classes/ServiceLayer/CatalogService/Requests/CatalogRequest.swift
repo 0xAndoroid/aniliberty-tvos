@@ -22,11 +22,6 @@ public struct CatalogRequest: AuthorizableAPIRequest {
     }
 }
 
-public enum SeriesSorting: String {
-    case mostPopularity = "1"
-    case newest = "2"
-}
-
 public struct SeriesSearchData: Hashable {
     var search: String = ""
     var filter: Filter = .init()

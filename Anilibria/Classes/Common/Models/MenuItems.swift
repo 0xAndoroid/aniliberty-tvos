@@ -1,15 +1,9 @@
 import Foundation
 import UIKit
 
-public enum MenuItemType: String, CaseIterable {
+public enum MenuItemType: String {
     case feed, catalog, news, collections, other
-
-    var index: Int {
-        return MenuItemType.allCases.firstIndex(of: self) ?? 0
-    }
 }
-
-public typealias DoubleImage = (normal: UIImage, selected: UIImage)
 
 public final class MenuItem: NSObject {
     let type: MenuItemType
@@ -27,8 +21,6 @@ public final class MenuItem: NSObject {
         return super.isEqual(object)
     }
 }
-
-public final class MenuListItem: ListItem<[MenuItem]> {}
 
 public final class MenuItemsFactory {
     static func create() -> [MenuItem] {

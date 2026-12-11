@@ -28,8 +28,6 @@ final class ActionSheetViewController: BaseCollectionViewController {
     var handler: ActionSheetEventHandler!
     private var bag: Any?
 
-    // MARK: - Life cycle
-
     override func viewDidLoad() {
         self.defaultBottomInset = 0
         super.viewDidLoad()
@@ -125,8 +123,6 @@ final class ActionSheetViewController: BaseCollectionViewController {
             additionalStackView.isHidden = true
         }
     }
-
-    // MARK: - Actions
 
     @IBAction func backAction(_ sender: Any) {
         self.handler.back()

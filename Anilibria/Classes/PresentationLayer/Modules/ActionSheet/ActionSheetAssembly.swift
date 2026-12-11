@@ -21,8 +21,6 @@ final class ActionSheetAssembly {
     }
 }
 
-// MARK: - Route
-
 protocol ActionSheetRoute {
     func openSheet(with source: any ActionSheetGroupSource)
 }
@@ -34,7 +32,7 @@ extension ActionSheetRoute where Self: RouterProtocol {
                       from: nil,
                       use: BlurPresentationController.self,
                       configure: {
-                          $0.isBlured = true
+                          $0.isBlurred = true
                           $0.transformation = MoveUpTransformation()
         }).move()
     }

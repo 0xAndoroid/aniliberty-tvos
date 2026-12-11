@@ -18,8 +18,6 @@ final class LinkDeviceAssembly {
     }
 }
 
-// MARK: - Route
-
 protocol LinkDeviceRoute {
     func openDeviceLinker()
 }
@@ -32,7 +30,7 @@ extension LinkDeviceRoute where Self: RouterProtocol {
             from: nil,
             use: BlurPresentationController.self,
             configure: {
-                $0.isBlured = false
+                $0.isBlurred = false
                 $0.transformation = ScaleTransformation()
             }
         ).move()

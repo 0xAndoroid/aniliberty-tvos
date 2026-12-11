@@ -20,8 +20,6 @@ final class CatalogViewController: BaseCollectionViewController {
     }
     #endif
 
-    // MARK: - Life cycle
-
     override func viewDidLoad() {
         super.viewDidLoad()
         self.setupNavbar()

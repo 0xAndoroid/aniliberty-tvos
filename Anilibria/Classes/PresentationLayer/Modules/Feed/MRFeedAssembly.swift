@@ -9,7 +9,3 @@ final class FeedAssembly {
         return module
     }
 }
-
-protocol FeedRoute {}
-
-extension FeedRoute where Self: RouterProtocol {}

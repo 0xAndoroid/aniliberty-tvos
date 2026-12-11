@@ -17,8 +17,6 @@ final class SignInViewController: BaseViewController {
 
     override var isNavigationBarVisible: Bool { false }
 
-    // MARK: - Life cycle
-
     override func viewDidLoad() {
         super.viewDidLoad()
         self.handler.didLoad()
@@ -65,8 +63,6 @@ final class SignInViewController: BaseViewController {
     override func keyBoardWillHide() {
         self.scrollView.contentInset.bottom = 0
     }
-
-    // MARK: - Actions
 
     @IBAction func closeAction(_ sender: Any) {
         self.handler.back()

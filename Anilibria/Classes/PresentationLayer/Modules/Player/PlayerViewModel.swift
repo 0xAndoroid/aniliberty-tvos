@@ -13,7 +13,6 @@ final class PlayerViewModel {
     private var router: PlayerRoutable!
     private var series: Series!
     private var userID: Int?
-    private var bag = Set<AnyCancellable>()
 
     @Published private(set) var orientation = InterfaceOrientation.current
     @Published private(set) var playItem: PlayItem?
@@ -40,12 +39,9 @@ final class PlayerViewModel {
     }
 
     private let playerService: PlayerService
-    private let sessionService: SessionService
 
-    init(playerService: PlayerService,
-         sessionService: SessionService) {
+    init(playerService: PlayerService) {
         self.playerService = playerService
-        self.sessionService = sessionService
         self.playerSettings = playerService.fetchSettings()
         self.playbackRate = playerSettings.playbackRate
         skipViewModel.set(mode: playerSettings.skipMode)

@@ -9,7 +9,3 @@ final class OtherAssembly {
         return module
     }
 }
-
-protocol OtherRoute {}
-
-extension OtherRoute where Self: RouterProtocol {}

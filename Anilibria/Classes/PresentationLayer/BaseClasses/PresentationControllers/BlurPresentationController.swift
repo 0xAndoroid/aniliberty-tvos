@@ -3,15 +3,14 @@ import UIKit
 protocol Transformation {
     func beforePresent(_ view: UIView?)
     func present(_ view: UIView?)
-    func beforeDissmiss(_ view: UIView?)
-    func dissmiss(_ view: UIView?)
+    func dismiss(_ view: UIView?)
 }
 
 final class BlurPresentationController: UIPresentationController {
-    public var isBlured: Bool = true
+    public var isBlurred: Bool = true
     private lazy var dimmingView: UIView = {
         let color = UIColor.black
-        if self.isBlured {
+        if self.isBlurred {
             let view = FractionVisualEffectView(effect: UIBlurEffect(style: .dark),
                                                 fraction: 0.3)
 
@@ -59,7 +58,7 @@ final class BlurPresentationController: UIPresentationController {
 
     override func dismissalTransitionWillBegin() {
         let animations = {
-            self.transformation.dissmiss(self.presentedView)
+            self.transformation.dismiss(self.presentedView)
             self.dimmingView.alpha = 0
         }
 
@@ -132,9 +131,7 @@ public class ScaleTransformation: Transformation {
         view?.transform = CGAffineTransform.identity
     }
 
-    func beforeDissmiss(_ view: UIView?) {}
-
-    func dissmiss(_ view: UIView?) {
+    func dismiss(_ view: UIView?) {
         view?.transform = self.transform
     }
 }
@@ -151,9 +148,7 @@ public class MoveUpTransformation: Transformation {
         view?.transform = .identity
     }
 
-    func beforeDissmiss(_ view: UIView?) {}
-
-    func dissmiss(_ view: UIView?) {
+    func dismiss(_ view: UIView?) {
         view?.transform = self.transform
     }
 }

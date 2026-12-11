@@ -19,8 +19,6 @@ final class CatalogServicePart: DIPart {
 }
 
 protocol CatalogService {
-    func fetchSeries(id: Int) -> AnyPublisher<Series, Error>
-    func fetchSeries(alias: String) -> AnyPublisher<Series, Error>
     func fetchCatalog(page: Int, limit: Int, data: SeriesSearchData) -> AnyPublisher<[Series], Error>
     func fetchFilterData() -> AnyPublisher<FilterData, Error>
 }
@@ -34,41 +32,12 @@ final class CatalogServiceImp: CatalogService {
         self.backendRepository = backendRepository
     }
 
-    func fetchSeries(id: Int) -> AnyPublisher<Series, Error> {
-        fetchSeries(request: .init(id: id))
-    }
-
-    func fetchSeries(alias: String) -> AnyPublisher<Series, Error> {
-        fetchSeries(request: .init(alias: alias))
-    }
-
-    private func fetchSeries(request: SeriesRequest) -> AnyPublisher<Series, Error> {
-        return Deferred { [unowned self] in
-            return self.backendRepository
-                .request(request)
-        }
-        .subscribe(on: DispatchQueue.global())
-        .receive(on: DispatchQueue.main)
-        .eraseToAnyPublisher()
-    }
-
     func fetchCatalog(page: Int, limit: Int, data: SeriesSearchData) -> AnyPublisher<[Series], Error> {
         return Deferred { [unowned self] in
             let request = CatalogRequest(data: data, page: page, limit: limit)
             return self.backendRepository
                 .request(request)
                 .map { $0.items }
-        }
-        .subscribe(on: DispatchQueue.global())
-        .receive(on: DispatchQueue.main)
-        .eraseToAnyPublisher()
-    }
-
-    func search(query: String) -> AnyPublisher<[Series], Error> {
-        return Deferred { [unowned self] in
-            let request = SearchRequest(query: query)
-            return self.backendRepository
-                .request(request)
         }
         .subscribe(on: DispatchQueue.global())
         .receive(on: DispatchQueue.main)
@@ -102,7 +71,7 @@ final class CatalogServiceImp: CatalogService {
                     result.seasons = value
                     return result
                 })
-                .zip(self.fetchSortings(), { data, value in
+                .zip(self.fetchSortingOptions(), { data, value in
                     var result = data
                     result.sortings = value
                     return result
@@ -182,7 +151,7 @@ final class CatalogServiceImp: CatalogService {
         .eraseToAnyPublisher()
     }
 
-    private func fetchSortings() -> AnyPublisher<[Sorting], Error> {
+    private func fetchSortingOptions() -> AnyPublisher<[Sorting], Error> {
         return Deferred { [unowned self] in
             let request = SortingRequest()
             return self.backendRepository

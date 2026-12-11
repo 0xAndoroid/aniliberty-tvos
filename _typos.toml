@@ -6,7 +6,6 @@ extend-exclude = ["*.pbxproj"]
 [default.extend-identifiers]
 sotring = "sotring"
 sortings = "sortings"
-authorizationInvailid = "authorizationInvailid"
 
 [type.xib]
 extend-glob = ["*.xib"]

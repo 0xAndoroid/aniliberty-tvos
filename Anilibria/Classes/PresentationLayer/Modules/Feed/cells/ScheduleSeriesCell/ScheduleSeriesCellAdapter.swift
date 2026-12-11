@@ -1,7 +1,6 @@
 import UIKit
 
 final class ScheduleSeriesCellAdapter: BaseCellAdapter<ScheduleItem> {
-    private var size: CGSize?
     private var selectAction: ((Series) -> Void)?
 
     init(viewModel: ScheduleItem, select: ((Series) -> Void)?) {

@@ -1,7 +1,5 @@
 import UIKit
 
-// MARK: - View Controller
-
 final class FilterViewController: BaseCollectionViewController {
     @IBOutlet var backView: UIView!
     @IBOutlet var scrollView: UIScrollView!
@@ -15,8 +13,6 @@ final class FilterViewController: BaseCollectionViewController {
     private var bag: Any?
     private let dismissManager: PseudoInteractiveDismissManager = .init()
 
-    // MARK: - Life cycle
-
     override func viewDidLoad() {
         self.defaultBottomInset = 0
         super.viewDidLoad()
@@ -26,7 +22,7 @@ final class FilterViewController: BaseCollectionViewController {
         self.collectionView.frame = UIApplication.getWindow()?.frame ?? .zero
         self.handler.didLoad()
 
-        self.dismissManager.attchTo(scroll: self.scrollView) { [weak self] in
+        self.dismissManager.attachTo(scroll: self.scrollView) { [weak self] in
             self?.handler.back()
         }
 

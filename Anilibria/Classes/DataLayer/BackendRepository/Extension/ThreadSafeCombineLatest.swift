@@ -21,10 +21,6 @@ public final class LockedAtomic<Value> {
         lock.sync { value }
     }
 
-    public func store(_ desired: Value) {
-        lock.sync { value = desired }
-    }
-
     public func exchange(_ desired: Value) -> Value {
         lock.sync {
             let old = value
@@ -73,14 +69,6 @@ private struct CombineLatestState: OptionSet {
 
     static let initial: CombineLatestState = []
     static let completed: CombineLatestState = [.aCompleted, .bCompleted]
-
-    var isACompleted: Bool {
-        return self.contains(.aCompleted)
-    }
-
-    var isBCompleted: Bool {
-        return self.contains(.bCompleted)
-    }
 
     var isCompleted: Bool {
         return self == .completed
@@ -292,11 +280,5 @@ extension Publishers.ThreadSafeCombineLatest {
                 self.subscription.load()?.request(demand)
             }
         }
-    }
-}
-
-public extension Publisher {
-    func threadSafeCombineLatest<P: Publisher>(_ publisher: P) -> Publishers.ThreadSafeCombineLatest<Self, P> where P.Failure == Failure {
-        Publishers.ThreadSafeCombineLatest(self, publisher)
     }
 }

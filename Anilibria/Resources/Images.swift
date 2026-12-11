@@ -17,7 +17,6 @@ extension UIImage {
         static var book: UIImage { create(system: "book") }
         static var play: UIImage { create(system: "play.fill") }
         static var pause: UIImage { create(system: "pause.fill") }
-        static var share: UIImage { create(system: "square.and.arrow.up") }
         static var search: UIImage { create(system: "magnifyingglass") }
         static var news: UIImage { create(system: "newspaper") }
         static var history: UIImage { create(system: "memories") }
@@ -27,7 +26,6 @@ extension UIImage {
         static var checkmark: UIImage { create(system: "checkmark") }
         static var upDownArrows: UIImage { create(system: "arrow.up.arrow.down") }
         static var app: UIImage { create(system: "app") }
-        static var checkmarkApp: UIImage { create(system: "checkmark.app") }
         static var checkmarkAppFill: UIImage { create(system: "checkmark.app.fill") }
 
         static var pencil: UIImage {

@@ -10,10 +10,7 @@ import Foundation
 import UIKit
 
 class BaseCollectionViewController: BaseViewController {
-    // MARK: - Outlets
     @IBOutlet var collectionView: UICollectionView!
-
-    // MARK: - Properties
 
     var defaultBottomInset: CGFloat = 40
 
@@ -27,7 +24,6 @@ class BaseCollectionViewController: BaseViewController {
             self.adapter.scrollViewDelegate = newValue
         }
     }
-    // MARK: - Setup
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -44,8 +40,6 @@ class BaseCollectionViewController: BaseViewController {
 
         collectionView?.collectionViewLayout.invalidateLayout()
     }
-
-    // MARK: - Methods
 
     public func set(sections: [any SectionAdapterProtocol], animated: Bool = true, completion: (() -> Void)? = nil) {
         self.adapter.set(sections: sections, animated: animated, completion: completion)

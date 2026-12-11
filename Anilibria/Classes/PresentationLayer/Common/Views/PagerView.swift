@@ -31,7 +31,6 @@ open class PagerView: UIView {
     public weak var delegate: PagerViewDelegate?
 
     private var indexes = NSMapTable<UIViewController, NSNumber>(keyOptions: .weakMemory, valueOptions: .strongMemory)
-    private var indexHandler: ((Int) -> Void)?
     private var interPageSpacing: CGFloat = 0.0
     private weak var activeScrollView: UIScrollView?
     private var delayedScroll: (() -> Void)?
@@ -59,15 +58,9 @@ open class PagerView: UIView {
     public private(set) var currentIndex: Int = -1 {
         didSet {
             if currentIndex != oldValue {
-                indexHandler?(currentIndex)
                 delegate?.pagerView(self, didTransitionTo: currentIndex)
             }
         }
-    }
-
-    public var currentViewController: UIViewController? {
-        if currentIndex < 0 { return nil }
-        return delegate?.pagerView(self, pageFor: currentIndex)
     }
 
     public var isScrollEnabled: Bool {
@@ -97,10 +90,6 @@ open class PagerView: UIView {
 
     public required init?(coder aDecoder: NSCoder) {
         super.init(coder: aDecoder)
-    }
-
-    open func didIndexChanged(_ handler: @escaping (Int) -> Void) {
-        self.indexHandler = handler
     }
 
     open func scrollTo(index: Int, direction: PageDirection? = nil, animated: Bool, completionHandler: (() -> Void)? = nil) {
@@ -277,7 +266,6 @@ private final class PageViewController: UIPageViewController {
         }
     }
 
-    // MARK: - Orientation
     public override var shouldAutorotate: Bool {
         return false
     }

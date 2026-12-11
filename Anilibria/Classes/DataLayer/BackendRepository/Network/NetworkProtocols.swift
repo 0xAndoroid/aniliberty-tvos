@@ -20,13 +20,3 @@ protocol LoadRetrier {
 protocol AsyncRequestModifier {
     func modify(_ request: any BackendAPIRequest, completion: @escaping (any BackendAPIRequest) -> Void)
 }
-
-protocol RequestModifier: AsyncRequestModifier {
-    func modify(_ request: any BackendAPIRequest) -> any BackendAPIRequest
-}
-
-extension RequestModifier {
-    func modify(_ request: any BackendAPIRequest, completion: @escaping (any BackendAPIRequest) -> Void) {
-        completion(modify(request))
-    }
-}

@@ -21,8 +21,8 @@ public class RippleManager {
 
     init() {}
 
-    init(attatch: UIView) {
-        self.setup(attatch)
+    init(attach: UIView) {
+        self.setup(attach)
     }
 
     public func attach(to view: UIView) {
@@ -127,7 +127,7 @@ public class RippleManager {
 
 open class RippleViewCell: UICollectionViewCell {
     public lazy var rippleManager: RippleManager = { [unowned self] in
-        RippleManager(attatch: self)
+        RippleManager(attach: self)
     }()
 
     @IBOutlet var rippleContainerView: UIView! {
@@ -164,7 +164,7 @@ open class RippleViewCell: UICollectionViewCell {
 
 public class RippleButton: UIButton {
     private lazy var rippleManager: RippleManager = { [unowned self] in
-        RippleManager(attatch: self)
+        RippleManager(attach: self)
     }()
 
     @IBOutlet var rippleContainerView: UIView! {
@@ -221,8 +221,6 @@ public class RippleButton: UIButton {
         }
     }
 
-    /// increase touch area for control in all directions
-    /// default: 0
     @IBInspectable var tapAreaMargin: CGFloat = 0
 
     public override var isEnabled: Bool {

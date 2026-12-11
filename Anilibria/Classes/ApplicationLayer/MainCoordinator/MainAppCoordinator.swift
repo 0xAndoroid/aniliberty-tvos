@@ -1,7 +1,5 @@
 import DITranquillity
 import Foundation
-import Kingfisher
-import Combine
 import UIKit
 
 public class MainAppCoordinator: Loggable {
@@ -19,7 +17,6 @@ public class MainAppCoordinator: Loggable {
     public var container: DIContainer
 
     private let router: AppRouter
-    private var bag = Set<AnyCancellable>()
 
     public var window: UIWindow? {
         return router.window
@@ -37,12 +34,6 @@ public class MainAppCoordinator: Loggable {
     func start(on window: UIWindow) {
         MainTheme.shared.apply()
         self.log(.debug, "App coordinator started")
-        self.openMainModule(on: window)
-    }
-
-    // MARK: - Modules routing
-
-    private func openMainModule(on window: UIWindow) {
         router.openDefaultScene(on: window)
     }
 }

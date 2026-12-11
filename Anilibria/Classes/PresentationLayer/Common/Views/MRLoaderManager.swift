@@ -45,8 +45,6 @@ public final class MRLoaderManager: NSObject {
         }
     }
 
-    // MARK: - Transition
-
     public class func show(with controller: UIViewController? = nil, animated: Bool = true) -> ActivityDisposable {
         let (view, loader, activity) = MRLoaderManager.shared.createView()
         var target: UIView?
@@ -202,9 +200,7 @@ private final class ActivityItem: Hashable, Activity {
 }
 
 private final class ActivityGlobalHolder {
-    private(set) var uuid: UUID = UUID()
     private weak var activity: Activity?
-    private var disposeHandler: (() -> Void)?
 
     func isEmpty() -> Bool {
         return self.activity == nil
@@ -217,18 +213,10 @@ private final class ActivityGlobalHolder {
         self.activity = item
         return item
     }
-
-    func onDisposed(_ action: @escaping () -> Void) {
-        if self.disposeHandler == nil {
-            self.disposeHandler = action
-        }
-    }
 }
 
 private final class ActivityViewHolder {
-    private(set) var uuid: UUID = UUID()
     private var references: [WeakRef<UIView>: WeakRef<AnyObject>] = [:]
-    private var disposeHandler: (() -> Void)?
 
     private func update() {
         self.references = self.references

@@ -19,7 +19,6 @@ private class RepositoriesPart: DIPart {
         ConfigRepositoryPart.self,
         HistoryRepositoryPart.self,
         EpisodesRepositoryPart.self,
-        AppContextRepositoryPart.self,
         PlayerSettingsRepositoryPart.self,
         UserRepositoryPart.self,
         TokenRepositoryPart.self,

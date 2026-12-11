@@ -18,8 +18,6 @@ final class NewsViewController: BaseCollectionViewController {
         return section
     }()
 
-    // MARK: - Life cycle
-
     override func viewDidLoad() {
         super.viewDidLoad()
         self.setupNavbar()
@@ -45,8 +43,6 @@ final class NewsViewController: BaseCollectionViewController {
         super.refresh()
         self.handler.refresh()
     }
-
-    // MARK: - Adapter creators
 
     private func createAdapter(for model: any Hashable) -> AnyCellAdapter? {
         switch model {

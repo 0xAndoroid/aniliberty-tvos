@@ -58,21 +58,9 @@ class BaseViewController: UIViewController, WaitingBehavior, Loggable {
     }
 
     func setupBackButton() {
-        if #available(iOS 14.0, *) {
-            self.navigationItem.backButtonDisplayMode = .minimal
-        } else {
-            self.navigationItem.backBarButtonItem = UIBarButtonItem(
-                title: "",
-                style: .plain,
-                target: nil,
-                action: nil
-            )
-        }
+        navigationItem.backButtonDisplayMode = .minimal
     }
 
-    // MARK: - Keyboard
-
-    private var addedValue: CGFloat = 0
     func addKeyboardObservers() {
         NotificationCenter.default.addObserver(self, selector: #selector(self.keyboardWillShow),
                                                name: UIResponder.keyboardWillShowNotification, object: nil)
@@ -96,8 +84,6 @@ class BaseViewController: UIViewController, WaitingBehavior, Loggable {
 
     public func keyBoardWillHide() {}
 
-    // MARK: - Orientation
-
     override var shouldAutorotate: Bool {
         return false
     }
@@ -109,8 +95,6 @@ class BaseViewController: UIViewController, WaitingBehavior, Loggable {
     override var preferredInterfaceOrientationForPresentation: UIInterfaceOrientation {
         return .portrait
     }
-
-    // MARK: - Refresh
 
     public func addRefreshControl(scrollView: UIScrollView, color: UIColor? = nil) {
         if self.refreshControl != nil {
@@ -126,11 +110,6 @@ class BaseViewController: UIViewController, WaitingBehavior, Loggable {
             for: .valueChanged
         )
         self.refreshControl = refreshControl
-    }
-
-    public func removeRefreshControl() {
-        self.refreshControl?.removeFromSuperview()
-        self.refreshControl = nil
     }
 
     public func updateRefreshControlRect() {

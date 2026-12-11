@@ -7,40 +7,6 @@ extension String {
         }
         return self.trimmingCharacters(in: CharacterSet(charactersIn: charset!))
     }
-
-    var digits: String {
-        return components(separatedBy: CharacterSet.decimalDigits.inverted)
-            .joined(separator: "")
-    }
-}
-
-extension String {
-    func height(for width: CGFloat, font: UIFont) -> CGFloat {
-        let maxSize = CGSize(width: width, height: CGFloat.greatestFiniteMagnitude)
-        let actualSize = self.boundingRect(with: maxSize,
-                                           options: [.usesLineFragmentOrigin],
-                                           attributes: [NSAttributedString.Key.font: font],
-                                           context: nil)
-        return actualSize.height
-    }
-}
-
-extension NSAttributedString {
-    func height(for width: CGFloat) -> CGFloat {
-        let maxSize = CGSize(width: width, height: CGFloat.greatestFiniteMagnitude)
-        let actualSize = boundingRect(with: maxSize,
-                                      options: [.usesLineFragmentOrigin],
-                                      context: nil)
-        return actualSize.height
-    }
-    
-    func width(for height: CGFloat) -> CGFloat {
-        let maxSize = CGSize(width: CGFloat.greatestFiniteMagnitude, height: height)
-        let actualSize = boundingRect(with: maxSize,
-                                      options: [.usesLineFragmentOrigin],
-                                      context: nil)
-        return actualSize.width
-    }
 }
 
 extension String {
@@ -73,14 +39,6 @@ extension String {
             let range = NSRange(location: 0, length: utf16.count)
             self = regex.stringByReplacingMatches(in: self, options: [], range: range, withTemplate: replaceWith)
         }
-    }
-}
-
-private let letters: String = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-
-extension String {
-    static func randomString(length: Int) -> String {
-        return String(letters.shuffled().prefix(length))
     }
 }
 

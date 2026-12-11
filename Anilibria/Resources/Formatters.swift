@@ -2,17 +2,7 @@ import Foundation
 
 public protocol Formatting {
     func string(from: Any?) -> String?
-    func reverse(from: String) -> Any?
 }
-
-extension Formatting {
-    public func reverse(from: String) -> Any? {
-        return nil
-    }
-}
-
-public typealias Formatter = (Any?) -> String?
-public typealias ReverseFormatter = (String) -> Any?
 
 public enum FormatterFactory {
     case time
@@ -57,9 +47,6 @@ private class TimeFormatter: Formatting {
         return String(format: "%02d:%02d", mm, ss)
     }
     
-    func reverse(from: String) -> Any? {
-        return nil
-    }
 }
 
 extension DateFormatter: Formatting {

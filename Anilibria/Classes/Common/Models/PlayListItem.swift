@@ -5,17 +5,6 @@ public enum VideoQuality: Int32, CaseIterable, Codable {
     case hd
     case sd
 
-    func next() -> VideoQuality? {
-        switch self {
-        case .fullHd:
-            return .hd
-        case .hd:
-            return .sd
-        default:
-            return nil
-        }
-    }
-
     var name: String {
         switch self {
         case .fullHd:
@@ -109,9 +98,9 @@ public struct PlaylistItem: Codable, Hashable {
             container[.duration] = duration
 
             container[.opening][.start] = openingRange?.lowerBound
-            container[.opening][.ending] = openingRange?.upperBound
+            container[.opening][.stop] = openingRange?.upperBound
             container[.ending][.start] = endingRange?.lowerBound
-            container[.ending][.ending] = endingRange?.upperBound
+            container[.ending][.stop] = endingRange?.upperBound
 
             container[.hls1080] = video[.fullHd]?.absoluteString
             container[.hls720] = video[.hd]?.absoluteString

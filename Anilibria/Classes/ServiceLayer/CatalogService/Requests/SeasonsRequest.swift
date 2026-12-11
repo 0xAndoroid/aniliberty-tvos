@@ -10,7 +10,6 @@
 public struct SeasonsRequest: AuthorizableAPIRequest {
     typealias ResponseObject = [DescribedValue<String>]
 
-    var headers: [String : String] = [:]
     var requestData: RequestData = .init(
         endpoint: "/anime/catalog/references/seasons"
     )

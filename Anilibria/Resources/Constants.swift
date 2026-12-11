@@ -2,22 +2,9 @@ import UIKit
 
 public typealias ActionFunc = () -> Void
 public typealias Action<T> = (T) -> Void
-public typealias ActionIO<I, O> = (I) -> (O)
-public typealias Factory<O> = () -> (O)
 
 struct Constants {
     static let downloadFolder: String = "Anilibria Files"
-}
-
-struct Sizes {
-    static let maxWidth: CGFloat = 500
-    static let minSize: CGSize = CGSize(width: 1000, height: 800)
-    static let maxSize: CGSize = CGSize(width: CGFloat.greatestFiniteMagnitude,
-                                        height: CGFloat.greatestFiniteMagnitude)
-    
-    static func adapt(_ width: CGFloat) -> CGFloat {
-        return width > maxWidth ? maxWidth : width
-    }
 }
 
 struct URLS {
@@ -44,23 +31,6 @@ struct Css {
 }
 
 struct URLHelper {
-    static func isRelease(url: URL?) -> String? {
-        guard let url = url else {
-            return nil
-        }
-        let components = url.pathComponents
-        let count = components.count
-        if  count > 1 && components[count - 2] == "release" {
-            var code = url.lastPathComponent
-            if code.hasSuffix(".html") {
-                code.removeLast(5)
-            }
-            return code
-        }
-        return nil
-    }
-
-    
     static func searchUrl(text: String) -> URL? {
         let query = text.split(separator: " ")
             .compactMap {

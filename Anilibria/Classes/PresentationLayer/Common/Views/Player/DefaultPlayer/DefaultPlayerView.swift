@@ -8,7 +8,6 @@ public final class DefaultPlayerView: UIView, Player {
     private var playRelay: CurrentValueSubject<Bool, Never> = CurrentValueSubject(false)
     private var statusRelay: PassthroughSubject<PlayerStatus, Never> = PassthroughSubject()
     private var isSeeking: CurrentValueSubject<Bool, Never> = CurrentValueSubject(false)
-    private var seekCompletion: (() -> Void)?
     private var bag = Set<AnyCancellable>()
     private var observer: Any?
     private var actionHolder: ActionHolder?

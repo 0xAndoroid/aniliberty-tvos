@@ -21,18 +21,6 @@ public enum WeekDay: Int, Codable, CaseIterable {
         }
     }
 
-    var onDay: String {
-        switch self {
-        case .mon: L10n.Common.WeekDay.onMon
-        case .tue: L10n.Common.WeekDay.onTue
-        case .wen: L10n.Common.WeekDay.onWen
-        case .thu: L10n.Common.WeekDay.onThu
-        case .fri: L10n.Common.WeekDay.onFri
-        case .sat: L10n.Common.WeekDay.onSat
-        case .sun: L10n.Common.WeekDay.onSun
-        }
-    }
-    
     var shortName: String {
         switch self {
         case .mon: L10n.Common.WeekDay.Short.mon

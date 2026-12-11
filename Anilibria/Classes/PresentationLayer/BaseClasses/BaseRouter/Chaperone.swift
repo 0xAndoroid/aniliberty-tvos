@@ -1,12 +1,7 @@
-import Combine
 import UIKit
 
 public protocol ChaperoneRouter {
     func move()
-}
-
-public protocol StatusBarChangeable: AnyObject {
-    var statusBarStyle: UIStatusBarStyle { get set }
 }
 
 public class ModalRouter: NSObject, ChaperoneRouter {
@@ -23,14 +18,10 @@ public class ModalRouter: NSObject, ChaperoneRouter {
 
     public func move() {
         if let vc = parent {
-            self.presentModal(self.target, from: vc)
+            vc.present(target, animated: true)
         } else {
             self.presentModal(self.target)
         }
-    }
-
-    private func presentModal(_ controller: UIViewController, from parent: UIViewController) {
-        parent.present(controller, animated: true, completion: {})
     }
 
     private func presentModal(_ controller: UIViewController) {
@@ -42,75 +33,38 @@ public class ModalRouter: NSObject, ChaperoneRouter {
 public class PushRouter: ChaperoneRouter {
     let target: UIViewController
     let parent: UIViewController
-    let drop: Drop
 
-    public enum Drop {
-        case none
-        case last
-        case all
-        case custom(Int)
-    }
-
-    init(target: UIViewController, parent: UIViewController, drop: Drop = .none) {
+    init(target: UIViewController, parent: UIViewController) {
         self.target = target
         self.parent = parent
-        self.drop = drop
     }
 
     public func move() {
-        if let nc = parent.navigationController {
-            self.present(self.target, using: nc)
-        }
-    }
-
-    private func present(_ controller: UIViewController, using ncontroller: UINavigationController) {
-        if ncontroller.topViewController == controller {
-            return
-        }
-
-        switch self.drop {
-        case .last:
-            let controllers = Array(ncontroller.viewControllers.dropLast()) + [controller]
-            ncontroller.setViewControllers(controllers, animated: true)
-        case .all:
-            ncontroller.setViewControllers([controller], animated: true)
-        case let .custom(count):
-            let controllers = Array(ncontroller.viewControllers.dropLast(count)) + [controller]
-            ncontroller.setViewControllers(controllers, animated: true)
-        default:
-            ncontroller.pushViewController(controller, animated: true)
-        }
+        guard let navigation = parent.navigationController, navigation.topViewController != target else { return }
+        navigation.pushViewController(target, animated: true)
     }
 }
 
 public final class SetWindowRouter: ChaperoneRouter {
     let target: UIViewController
     let window: UIWindow
-    let transition: ViewTransition
 
-    init(target: UIViewController, window: UIWindow, transition: ViewTransition = FadeViewTransition()) {
+    init(target: UIViewController, window: UIWindow) {
         self.target = target
         self.window = window
-        self.transition = transition
     }
 
     public func move() {
-        self.present(self.target, using: self.window)
-    }
-
-    private func present(_ controller: UIViewController, using window: UIWindow) {
         let windows = UIApplication.shared.windows.filter {
             $0 != window
         }
         for other in windows {
-            self.transition.prepareForDissmiss(other)
-            self.transition.animator
-                .run(animation: {
-                    self.transition.animateDissmiss(other)
-                }, completion: {
-                    other.isHidden = true
-                    other.rootViewController?.dismiss(animated: false)
-                })
+            UIView.animate(withDuration: 0.5, delay: 0, options: .curveEaseInOut) {
+                other.alpha = 0
+            } completion: { _ in
+                other.isHidden = true
+                other.rootViewController?.dismiss(animated: false)
+            }
         }
         if let old = window.rootViewController {
             old.dismiss(animated: false, completion: {
@@ -118,55 +72,13 @@ public final class SetWindowRouter: ChaperoneRouter {
             })
         }
 
-        self.transition.prepareForShow(window)
-        self.transition.animator.run(animation: {
-            self.transition.animateShow(window)
-        })
-
-        window.rootViewController = controller
-        window.makeKeyAndVisible()
-    }
-}
-
-public protocol ChildNavigationContainer: UIViewController {
-    var childContainerView: UIView? { get }
-}
-
-public class ShowChildRouter: ChaperoneRouter {
-    let target: UIViewController
-    let parent: UIViewController
-    let container: UIView?
-
-    init(target: UIViewController, parent: UIViewController) {
-        self.target = target
-        self.parent = parent
-        self.container = (parent as? ChildNavigationContainer)?.childContainerView
-    }
-
-    public func move() {
-        self.presentChild(self.target, from: self.parent, in: self.container)
-    }
-
-    private func presentChild(_ controller: UIViewController, from parent: UIViewController, in container: UIView?) {
-        if let view = container ?? parent.view {
-            let old = parent.children.first
-            old?.view.removeFromSuperview()
-            old?.removeFromParent()
-            parent.addChild(controller)
-            controller.view.translatesAutoresizingMaskIntoConstraints = false
-            view.addSubview(controller.view)
-            NSLayoutConstraint.activate([
-                controller.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-                controller.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-                controller.view.topAnchor.constraint(equalTo: view.topAnchor),
-                controller.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)
-            ])
-            UIView.transition(with: view,
-                              duration: 0.2,
-                              options: .transitionCrossDissolve,
-                              animations: nil,
-                              completion: nil)
+        window.alpha = 0
+        UIView.animate(withDuration: 0.5, delay: 0, options: .curveEaseInOut) {
+            self.window.alpha = 1
         }
+
+        window.rootViewController = target
+        window.makeKeyAndVisible()
     }
 }
 
@@ -195,8 +107,6 @@ public final class PresentRouter<T: UIPresentationController>: ModalRouter, UIVi
     }
 }
 
-// MARK: - Support classes
-
 private extension UIViewController {
     func storeLink(_ item: Any?) {
         let holder = HolderHelper()
@@ -207,10 +117,6 @@ private extension UIViewController {
 
 private final class HolderHelper: UILayoutGuide {
     var storedObject: Any?
-
-    deinit {
-        storedObject = nil
-    }
 }
 
 private extension UIWindow {

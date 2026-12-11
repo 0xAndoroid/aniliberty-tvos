@@ -21,7 +21,7 @@ final class PromoView: LoadableView {
     private var workItem: DispatchWorkItem?
 
     private lazy var rippleManager: RippleManager = { [unowned self] in
-        RippleManager(attatch: contentView)
+        RippleManager(attach: contentView)
     }()
 
     override func setupNib() {

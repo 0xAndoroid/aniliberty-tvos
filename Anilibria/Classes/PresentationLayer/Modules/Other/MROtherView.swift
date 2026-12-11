@@ -17,8 +17,6 @@ final class OtherViewController: BaseViewController {
 
     override var isNavigationBarVisible: Bool { false }
 
-    // MARK: - Life cycle
-
     override func viewDidLoad() {
         super.viewDidLoad()
 
@@ -36,8 +34,6 @@ final class OtherViewController: BaseViewController {
         donateTitleLabel.text = L10n.Screen.Other.donate
         settingsTitleLabel.text = L10n.Screen.Settings.title
     }
-
-    // MARK: - Actions
 
     @IBAction func loginLogOutAction(_ sender: Any) {
         self.handler.loginOrLogout()

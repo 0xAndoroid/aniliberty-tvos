@@ -10,19 +10,10 @@ public final class HideableView: UIView {
 
     private var tokenBag: Any?
 
-    private var spaceFactory: () -> CGFloat = {
-        0
-    }
-
-    public func setSpace(_ factory: @escaping () -> CGFloat) {
-        self.spaceFactory = factory
-    }
-
     private func subscribeOffset() {
         self.tokenBag = self.scrollView.observe(\UIScrollView.contentOffset) { [weak self] _, _ in
             guard let this = self else { return }
-            let freeSpace = this.spaceFactory()
-            this.separator(show: this.scrollView.contentOffset.y > freeSpace)
+            this.separator(show: this.scrollView.contentOffset.y > 0)
         }
     }
 

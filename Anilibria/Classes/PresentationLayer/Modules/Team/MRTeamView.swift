@@ -11,8 +11,6 @@ final class TeamViewController: BaseCollectionViewController {
     }
     #endif
 
-    // MARK: - Life cycle
-
     override func viewDidLoad() {
         super.viewDidLoad()
         self.setupNavbar()

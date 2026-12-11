@@ -86,7 +86,7 @@ final class HistoryRepositoryImp: HistoryRepository {
 
     func getActiveEpisode(for seriesID: Int) -> ActiveEpisode? {
         let context = holder.context
-        return context.performAndWaitWithResult {
+        return context.performAndWait {
             let predicate = NSPredicate(
                 format: "id == %i",
                 seriesID

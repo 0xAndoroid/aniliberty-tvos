@@ -29,8 +29,7 @@ makeIPA () {
         -destination "generic/platform=iOS" \
         -configuration Release \
         -derivedDataPath ./Build \
-        ARCHS="arm64" \
-        IPHONEOS_DEPLOYMENT_TARGET=$TARGET
+        ARCHS="arm64"
 
     if [ ! -d $IOS_APP ]; then
         echo "iOS: $APP_NAME.app is not found"
@@ -85,6 +84,5 @@ makeMacOSApp () {
     fi
 }
 
-TARGET=13.0
 makeIPA
 makeMacOSApp

@@ -17,8 +17,6 @@ protocol SessionService: AnyObject {
     func signIn(with data: AuthProviderData) -> AnyPublisher<User, Error>
     func getDataFor(provider: AuthProvider) -> AnyPublisher<AuthProviderData, Error>
 
-    func fetchUser() -> AnyPublisher<User, Error>
-
     func accept(otp code: String) -> AnyPublisher<Void, Error>
     func getOTP(deviceID: String) -> AnyPublisher<OTPData, Error>
     func signIn(otpCode: String, deviceID: String) -> AnyPublisher<User, Error>
@@ -145,20 +143,6 @@ final class SessionServiceImp: SessionService, Loggable {
                 .do(onNext: { [unowned self] user in
                     self.userRepository.set(user: user)
                     self.statusRelay.send(.user(user))
-                })
-        }
-        .subscribe(on: DispatchQueue.global())
-        .receive(on: DispatchQueue.main)
-        .eraseToAnyPublisher()
-    }
-
-    func fetchUser() -> AnyPublisher<User, Error> {
-        return Deferred { [unowned self] in
-            let request = UserRequest()
-            return self.backendRepository
-                .request(request)
-                .do(onNext: { [unowned self] user in
-                    self.userRepository.set(user: user)
                 })
         }
         .subscribe(on: DispatchQueue.global())

@@ -3,8 +3,6 @@ import UIKit
 final class BarButton: UIBarButtonItem {
     private var didTapAction: ActionFunc?
     private var button: RippleButton?
-    private var normalImage: UIImage?
-    private var activeImage: UIImage?
 
     override var tintColor: UIColor? {
         get {
@@ -15,19 +13,8 @@ final class BarButton: UIBarButtonItem {
         }
     }
 
-    var active = false {
-        didSet {
-            if self.active == true {
-                self.button?.setImage(self.activeImage, for: .normal)
-            } else {
-                self.button?.setImage(self.normalImage, for: .normal)
-            }
-        }
-    }
-
     convenience init(type: UIButton.ButtonType = .system,
                      image: UIImage,
-                     activeImage: UIImage? = nil,
                      tintColor: UIColor? = nil,
                      rippleColor: UIColor? = nil,
                      imageEdge: UIEdgeInsets = .zero,
@@ -35,21 +22,14 @@ final class BarButton: UIBarButtonItem {
         let button = BarRippleButton.make(
             type: type,
             image: image,
-            activeImage: activeImage,
             tintColor: tintColor,
             rippleColor: rippleColor,
             imageEdge: imageEdge
         )
         self.init(customView: button)
-        self.normalImage = image
-        self.activeImage = activeImage
         self.didTapAction = action
         self.button = button
         button.addTarget(self, action: #selector(self.didTap), for: .touchUpInside)
-    }
-
-    func set(text: String) {
-        self.button?.setTitle(text, for: .normal)
     }
 
     @objc func didTap() {
@@ -92,7 +72,6 @@ public class BarRippleButton: RippleButton {
 
     static func make(type: UIButton.ButtonType = .system,
                      image: UIImage,
-                     activeImage: UIImage? = nil,
                      tintColor: UIColor? = nil,
                      rippleColor: UIColor? = nil,
                      imageEdge: UIEdgeInsets = .zero) -> BarRippleButton {

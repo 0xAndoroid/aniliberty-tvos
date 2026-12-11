@@ -11,10 +11,6 @@ final class FeedViewController: BaseCollectionViewController {
     }
     #endif
 
-    var bag: Any?
-
-    // MARK: - Life cycle
-
     override func viewDidLoad() {
         super.viewDidLoad()
         self.setupNavbar()

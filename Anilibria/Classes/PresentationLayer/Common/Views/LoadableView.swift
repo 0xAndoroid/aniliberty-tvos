@@ -64,23 +64,3 @@ open class LoadableView: UIView, NibLoadableProtocol {
         setupView(self.view, inContainer: nibContainerView)
     }
 }
-
-open class LoadableControl: UIControl, NibLoadableProtocol {
-    public var clearBackground: Bool {
-        return true
-    }
-
-    public override init(frame: CGRect) {
-        super.init(frame: frame)
-        self.setupNib()
-    }
-
-    public required init?(coder aDecoder: NSCoder) {
-        super.init(coder: aDecoder)
-        self.setupNib()
-    }
-
-    open func setupNib() {
-        setupView(loadNib(), inContainer: nibContainerView)
-    }
-}

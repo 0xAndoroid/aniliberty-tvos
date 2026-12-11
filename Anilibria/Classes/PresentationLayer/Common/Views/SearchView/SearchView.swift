@@ -37,9 +37,9 @@ public final class SearchView: LoadableView {
         self.searchField.placeholder = L10n.Common.Search.byName
         self.searchField.textPublisher.map { $0 ?? "" }
             .sink(onNext: { [weak self] text in
-                self?.queryRelay.send(text)
                 self?.cancelIsHidden = text.isEmpty
                 self?.isSearching = !text.isEmpty
+                self?.queryRelay.send(text)
             })
             .store(in: &bag)
         self.searchField.publisher(for: .primaryActionTriggered).sink { [weak self] _ in

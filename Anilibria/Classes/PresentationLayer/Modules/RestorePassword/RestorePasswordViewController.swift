@@ -21,11 +21,7 @@ final class RestorePasswordViewController: BaseViewController {
     @IBOutlet var continueButton: RippleButton!
     @IBOutlet var changeModeButton: UIButton!
 
-    private var providersBag: Set<AnyCancellable> = []
-
     var viewModel: RestorePasswordViewModel!
-
-    // MARK: - Life cycle
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -129,8 +125,6 @@ final class RestorePasswordViewController: BaseViewController {
     override func keyBoardWillHide() {
         self.scrollView.contentInset.bottom = 0
     }
-
-    // MARK: - Actions
 
     @IBAction func continueAction() {
         view.endEditing(true)

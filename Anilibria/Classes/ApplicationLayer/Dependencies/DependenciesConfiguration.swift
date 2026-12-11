@@ -10,8 +10,6 @@ public protocol DependenciesConfiguration: AnyObject {
 public class DependenciesConfigurationBase: DependenciesConfiguration, Loggable {
     init() {}
 
-    // MARK: - Configure
-
     public var defaultLoggingTag: LogTag {
         return .unnamed
     }
@@ -25,8 +23,6 @@ public class DependenciesConfigurationBase: DependenciesConfiguration, Loggable 
     public func configuredContainer() -> DIContainer {
         container
     }
-
-    // MARK: - Setup
 
     public func setup() {
         self.setupLoader()

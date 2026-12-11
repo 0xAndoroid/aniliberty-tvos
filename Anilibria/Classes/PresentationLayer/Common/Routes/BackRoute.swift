@@ -21,8 +21,4 @@ extension BackRoute where Self: RouterProtocol {
             controller.dismiss(animated: true)
         }
     }
-
-    func dissmiss() {
-        self.controller.dismiss(animated: true)
-    }
 }

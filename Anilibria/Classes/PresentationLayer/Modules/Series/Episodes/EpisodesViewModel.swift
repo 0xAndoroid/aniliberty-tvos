@@ -30,7 +30,6 @@ class EpisodesViewModel {
 
     private let playerService: PlayerService
     private var playerBag = Set<AnyCancellable>()
-    private var updatesBag = Set<AnyCancellable>()
 
     var playHandler: ((PlaylistItem) -> Void)?
     var showOptionsHandler: (([ChoiceGroup]) -> Void)?

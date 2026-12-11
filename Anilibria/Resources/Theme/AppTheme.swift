@@ -3,8 +3,6 @@ import UIKit
 public protocol AppTheme {
     func apply()
 
-    // MARK: - Colors
-
     var defaultFont: AppFont? { get }
 }
 
@@ -44,8 +42,6 @@ public struct MainTheme: AppTheme {
     func configureCollectionView() {
         UICollectionView.appearance().isPrefetchingEnabled = false
     }
-
-    // MARK: - Font
 
     public var defaultFont: AppFont?
 }

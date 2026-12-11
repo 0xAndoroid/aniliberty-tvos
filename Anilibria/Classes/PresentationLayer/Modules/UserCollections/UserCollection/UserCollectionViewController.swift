@@ -34,8 +34,6 @@ final class UserCollectionViewController: BaseCollectionViewController {
 
     override var isNavigationBarVisible: Bool { false }
 
-    // MARK: - Life cycle
-
     override func viewDidLoad() {
         super.viewDidLoad()
         self.setupHeaderView()

@@ -43,8 +43,6 @@ final class PlayerViewController: BaseViewController {
         fatalError("init(coder:) has not been implemented")
     }
     
-    // MARK: - Life cycle
-
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .black
@@ -116,10 +114,8 @@ final class PlayerViewController: BaseViewController {
             action: #selector(self.playPauseAction(_:))
         )
 
-        if #available(iOS 15.0, macCatalyst 15.0, *) {
-            back.wantsPriorityOverSystemBehavior = true
-            forward.wantsPriorityOverSystemBehavior = true
-        }
+        back.wantsPriorityOverSystemBehavior = true
+        forward.wantsPriorityOverSystemBehavior = true
 
         return [playPause, back, forward]
     }
@@ -350,8 +346,6 @@ final class PlayerViewController: BaseViewController {
     override var prefersHomeIndicatorAutoHidden: Bool {
         return true
     }
-
-    // MARK: - Actions
 
     @IBAction func closeAction(_ sender: Any) {
         viewModel.back()

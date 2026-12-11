@@ -40,7 +40,7 @@ class CollectionViewAdapter: NSObject {
         let layout: Layout
         let provider: UICollectionViewCompositionalLayoutSectionProvider = { [weak self] sectionIndex, environment in
             guard
-                let section = self?.dataSource.getSection(for: sectionIndex)
+                let section = self?.dataSource.sectionIdentifier(for: sectionIndex)
             else {
                 return nil
             }
@@ -88,7 +88,7 @@ class CollectionViewAdapter: NSObject {
         }
 
         dataSource.supplementaryViewProvider = { [weak self, weak dataSource] _, kind, indexPath in
-            guard let self, let section = dataSource?.getSection(for: indexPath.section) else { return nil }
+            guard let self, let section = dataSource?.sectionIdentifier(for: indexPath.section) else { return nil }
             return section.supplementaryFor(elementKind: kind, index: indexPath, context: context)
         }
 
@@ -97,10 +97,6 @@ class CollectionViewAdapter: NSObject {
 
     private func item(for index: IndexPath) -> AnyCellAdapter? {
         dataSource.itemIdentifier(for: index)
-    }
-
-    func item<T: AnyCellAdapter>(type: T.Type = T.self, for index: IndexPath) -> T? {
-        dataSource.itemIdentifier(for: index) as? T
     }
 }
 
@@ -203,16 +199,5 @@ final class AdapterContext {
         snapshot.deleteSections(identifiers.map { SectionData(id: $0, section: nil) })
 
         dataSource.apply(snapshot, animatingDifferences: animated)
-    }
-}
-
-
-extension UICollectionViewDiffableDataSource {
-    func getSection(for index: Int) -> SectionIdentifierType? {
-        if #available(iOS 15.0, *) {
-            self.sectionIdentifier(for: index)
-        } else {
-            self.snapshot().sectionIdentifiers[safe: index]
-        }
     }
 }

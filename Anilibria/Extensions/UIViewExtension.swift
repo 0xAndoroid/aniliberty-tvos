@@ -31,16 +31,6 @@ extension UIView {
     }
 }
 
-extension UIApplication {
-	static var keyWindowSize: CGSize {
-		guard let window = getWindow() else {
-			return .zero
-		}
-		
-		return window.frame.size
-	}
-}
-
 public struct LayoutInsets {
     public var top: Value?
     public var left: Value?
@@ -116,5 +106,4 @@ extension UIView {
 
 public extension CACornerMask {
     static let topCorners: CACornerMask = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
-    static let bottomCorners: CACornerMask = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
 }

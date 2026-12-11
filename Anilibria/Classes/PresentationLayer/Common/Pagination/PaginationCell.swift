@@ -7,12 +7,9 @@
 //
 
 import UIKit
-import Combine
 
 class PaginationCell: UICollectionViewCell {
     @IBOutlet var indicatorView: SpringIndicator!
-    
-    private var subscriber: AnyCancellable?
     
     override func awakeFromNib() {
         super.awakeFromNib()

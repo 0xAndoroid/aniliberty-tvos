@@ -39,7 +39,7 @@ final class EpisodesRepositoryImp: EpisodesRepository {
     }
 
     func getTimeCode(for userID: Int?, episodeID: String) -> TimeCodeData? {
-        holder.context.performAndWaitWithResult {
+        holder.context.performAndWait {
             holder.context.fetch(
                 EpisodeContextEntity.self,
                 predicate: NSPredicate(

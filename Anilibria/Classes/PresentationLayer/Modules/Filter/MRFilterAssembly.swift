@@ -15,8 +15,6 @@ final class FilterAssembly {
     }
 }
 
-// MARK: - Route
-
 protocol FilterRoute {
     func open(filter: SeriesSearchData.Filter, data: FilterData)
 }
@@ -28,7 +26,7 @@ extension FilterRoute where Self: RouterProtocol {
                       from: nil,
                       use: BlurPresentationController.self,
                       configure: {
-                          $0.isBlured = false
+                          $0.isBlurred = false
                           $0.transformation = MoveUpTransformation()
         }).move()
     }

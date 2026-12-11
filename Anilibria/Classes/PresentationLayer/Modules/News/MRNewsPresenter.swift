@@ -16,7 +16,6 @@ final class NewsPresenter {
 
     private let mainService: MainService
 
-    private var bag = Set<AnyCancellable>()
     private var activity: ActivityDisposable?
     private var pageSubscriber: AnyCancellable?
 

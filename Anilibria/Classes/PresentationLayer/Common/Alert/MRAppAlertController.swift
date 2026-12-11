@@ -131,7 +131,6 @@ private struct DefaultAlertViewFactory: AlertViewFactory {
 }
 
 private final class MRAlertController: UIAlertController {
-    // MARK: - Orientation
 
     override var shouldAutorotate: Bool {
         return false
@@ -143,18 +142,5 @@ private final class MRAlertController: UIAlertController {
 
     override var preferredInterfaceOrientationForPresentation: UIInterfaceOrientation {
         return .portrait
-    }
-}
-
-private extension UIAlertAction {
-    convenience init(title: String?,
-                     preferredStyle: UIAlertAction.Style,
-                     buttonIndex: Int,
-                     tapBlock: ((UIAlertAction, Int) -> Void)?) {
-        self.init(title: title, style: preferredStyle) { action in
-            if let block = tapBlock {
-                block(action, buttonIndex)
-            }
-        }
     }
 }
