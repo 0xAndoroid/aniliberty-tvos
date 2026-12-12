@@ -15,6 +15,7 @@ class EpisodesViewModel {
     private var userID: Int?
     private var reversed: Bool = false
 
+    private var progress: [String: TimeCodeData] = [:]
     private var episodeIndexes: [String: Int] = [:]
     private var searchQuery: String = ""
 
@@ -38,6 +39,15 @@ class EpisodesViewModel {
         self.playerService = playerService
     }
 
+    func clear() {
+        playerBag.removeAll()
+        progress.removeAll()
+        episodeIndexes.removeAll()
+        list = []
+        items.value = []
+        activeEpisode = nil
+    }
+
     func set(series: Series, userID: Int?) {
         self.userID = userID
         self.series = series
@@ -47,16 +57,19 @@ class EpisodesViewModel {
     private func loadTimeCodes() {
         guard let series else { return }
         playerBag.removeAll()
-        episodeIndexes.removeAll(keepingCapacity: true)
-        playerService.getTimeCodes(userID: userID, episodeIDs: series.playlist.map(\.id))
+        var editsDuringLoad: [String: TimeCodeData]? = [:]
+        playerService.getTimeCodes(userID: userID, episodeIDs: series.episodes.map(\.id))
             .receive(on: DispatchQueue.main)
             .sink { [weak self] data in
                 guard let self else { return }
-                list = series.playlist.reversed().enumerated().map { offset, item in
+                progress = data.merging(editsDuringLoad ?? [:]) { _, edit in edit }
+                editsDuringLoad = nil
+                episodeIndexes.removeAll(keepingCapacity: true)
+                list = series.episodes.reversed().enumerated().map { offset, item in
                     self.episodeIndexes[item.id] = offset
                     return EpisodeViewModel(
                         item: item,
-                        timecode: data[item.id, default: .init(episodeID: item.id)],
+                        timecode: self.progress[item.id, default: .init(episodeID: item.id)],
                         didTapOnWatched: { [weak self] in self?.toggle(watching: $0) }
                     )
                 }
@@ -64,33 +77,28 @@ class EpisodesViewModel {
                 updateActive()
             }.store(in: &playerBag)
 
-        let timecodesUpdates = playerService.observeTimecodesUpdates()
-            .filter { [series] in $0.seriesID == series.id }
+        playerService.observeTimecodesUpdates()
+            .filter { [series, userID] in $0.seriesID == series.id && $0.userID == userID }
             .receive(on: DispatchQueue.main)
-            .map { [weak self] data -> Void in
+            .sink { [weak self] data in
                 guard let self else { return }
-                data.timeCodes.forEach {
-                    if let index = self.episodeIndexes[$0.episodeID] {
-                        self.list[index].timecode = $0
+                for code in data.timeCodes {
+                    editsDuringLoad?[code.episodeID] = code
+                    progress[code.episodeID] = code
+                    if let index = episodeIndexes[code.episodeID] {
+                        list[index].timecode = code
                     }
                 }
+                search(query: searchQuery)
+                updateActive()
             }
-            .share()
+            .store(in: &playerBag)
 
-        timecodesUpdates.sink { [weak self] in
-            guard let self else { return }
-            search(query: searchQuery)
-        }
-        .store(in: &playerBag)
-
-        Publishers.CombineLatest(
-            timecodesUpdates,
-            playerService.observeHistoryUpdates()
-                .filter { [series] in $0.seriesID == series.id }
-                .receive(on: DispatchQueue.main)
-        ).sink { [weak self] _, _ in
-            self?.updateActive()
-        }.store(in: &playerBag)
+        playerService.observeHistoryUpdates()
+            .filter { [series] in $0.seriesID == series.id }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.updateActive() }
+            .store(in: &playerBag)
     }
 
     func search(query: String) {
@@ -151,24 +159,7 @@ class EpisodesViewModel {
 
     private func updateActive() {
         guard let series else { return }
-        let activeIndex = playerService.getActiveEpisodeID(for: series).flatMap({ id in
-            list.firstIndex(where: { $0.item.id == id })
-        }) ?? list.count - 1
-
-        guard activeIndex > -1 else {
-            activeEpisode = nil
-            return
-        }
-
-        func searchActual(with index: Int) -> EpisodeViewModel {
-            let target = list[index]
-            if index == 0 || !target.timecode.isWatched {
-                return target
-            }
-            return searchActual(with: index - 1)
-        }
-
-        activeEpisode = searchActual(with: activeIndex).item
+        activeEpisode = playerService.activeEpisode(for: series, userID: userID) { progress[$0] }
     }
 }
 
@@ -177,7 +168,7 @@ private extension EpisodeViewModel {
         var result = self
         result.timecode.isWatched.toggle()
         if result.timecode.isWatched {
-            result.timecode.time = result.item.duration - 1
+            result.timecode.time = max(0, result.item.duration - 1)
         } else {
             result.timecode.time = 0
         }

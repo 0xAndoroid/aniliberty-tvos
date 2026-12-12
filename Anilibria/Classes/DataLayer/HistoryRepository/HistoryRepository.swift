@@ -27,8 +27,8 @@ final class HistoryRepositoryPart: DIPart {
 
 protocol HistoryRepository {
     func getSeriesHistory() -> AnyPublisher<[Series], Never>
-    func getActiveEpisode(for seriesID: Int) -> ActiveEpisode?
-    func add(series: Series, episodeID: String)
+    func getActiveEpisode(for seriesID: Int, userID: Int?) -> ActiveEpisode?
+    func add(series: Series, episodeID: String, userID: Int?)
     func remove(seriesID: Int)
 }
 
@@ -55,7 +55,7 @@ final class HistoryRepositoryImp: HistoryRepository {
             .eraseToAnyPublisher()
     }
 
-    func add(series: Series, episodeID: String) {
+    func add(series: Series, episodeID: String, userID: Int?) {
         let context = holder.context
         context.performAndWait {
             let predicate = NSPredicate(
@@ -69,6 +69,10 @@ final class HistoryRepositoryImp: HistoryRepository {
                 SeriesDataEntity.make(from: series, episodeID: episodeID, context: context)
             }
             context.saveIfNeeded()
+            let key = "ACTIVE_EPISODES_\(series.id)"
+            var ids: [Int: String] = UserDefaults.standard[key] ?? [:]
+            ids[userID ?? 0] = episodeID
+            UserDefaults.standard[key] = ids
         }
     }
 
@@ -80,11 +84,15 @@ final class HistoryRepositoryImp: HistoryRepository {
                 seriesID
             )
             context.deleteAll(SeriesDataEntity.self, predicate: predicate)
+            UserDefaults.standard.removeObject(forKey: "ACTIVE_EPISODES_\(seriesID)")
             context.saveIfNeeded()
         }
     }
 
-    func getActiveEpisode(for seriesID: Int) -> ActiveEpisode? {
+    func getActiveEpisode(for seriesID: Int, userID: Int?) -> ActiveEpisode? {
+        if let ids: [Int: String] = UserDefaults.standard["ACTIVE_EPISODES_\(seriesID)"] {
+            return ids[userID ?? 0].map(ActiveEpisode.id)
+        }
         let context = holder.context
         return context.performAndWait {
             let predicate = NSPredicate(
@@ -93,7 +101,7 @@ final class HistoryRepositoryImp: HistoryRepository {
             )
             let entity = context.fetch(SeriesDataEntity.self, predicate: predicate).first
             if let id = entity?.activeEpisodeID {
-                return ActiveEpisode.id(id)
+                return .legacy(id)
             }
 
             if let index = entity?.activeEpisodeIndex {
@@ -144,5 +152,6 @@ extension SeriesDataEntity {
 
 enum ActiveEpisode {
     case id(String)
+    case legacy(String)
     case index(Int)
 }

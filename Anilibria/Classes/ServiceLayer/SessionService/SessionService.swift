@@ -11,6 +11,7 @@ final class SessionServicePart: DIPart {
 }
 
 protocol SessionService: AnyObject {
+    var currentUserID: Int? { get }
     func fetchState() -> AnyPublisher<SessionState, Never>
 
     func signIn(login: String, password: String) -> AnyPublisher<User, Error>
@@ -40,6 +41,11 @@ final class SessionServiceImp: SessionService, Loggable {
     private var bag = Set<AnyCancellable>()
 
     private let statusRelay = CurrentValueSubject<SessionState, Never>(.guest)
+
+    var currentUserID: Int? {
+        guard case .user(let user) = statusRelay.value else { return nil }
+        return user.id
+    }
 
     init(clearManager: ClearableManager,
          backendRepository: BackendRepository,

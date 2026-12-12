@@ -26,6 +26,7 @@ public struct Series: Codable, Hashable {
     let genres: [Genre]
     let members: [Member]
     let playlist: [PlaylistItem]
+    let episodes: [PlaylistItem]
     let torrents: [Torrent]
     let sponsor: Sponsor?
 
@@ -107,7 +108,8 @@ public struct Series: Codable, Hashable {
         averageDurationOfEpisode = container.decode(.averageDurationOfEpisode)
         genres = (container.decode(.genres) ?? []).sorted(by: { $0.name < $1.name })
         members = container.decode(.members) ?? []
-        playlist = container.decode(.playlist) ?? []
+        episodes = container.decode(.playlist) ?? []
+        playlist = episodes.filter { !$0.video.isEmpty }
         torrents = container.decode(.torrents) ?? []
         sponsor = container.decode(.sponsor)
 
@@ -154,7 +156,7 @@ public struct Series: Codable, Hashable {
             container[.abandoned] = addedIn[.abandoned]
             container[.genres] = genres
             container[.members] = members
-            container[.playlist] = playlist
+            container[.playlist] = episodes
             container[.torrents] = torrents
             container[.sponsor] = sponsor
         }

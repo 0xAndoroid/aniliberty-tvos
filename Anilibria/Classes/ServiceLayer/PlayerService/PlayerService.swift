@@ -18,8 +18,8 @@ protocol PlayerService: AnyObject {
     func observeHistoryUpdates() -> AnyPublisher<HistoryUpdates, Never>
     func fetchSeriesHistory() -> AnyPublisher<[Series], Never>
     func removeHistory(for series: Series)
-    func getActiveEpisodeID(for series: Series) -> String?
-    func setActiveEpisodeID(_ episodeID: String, for series: Series)
+    func activeEpisode(for series: Series, userID: Int?, progress: (String) -> TimeCodeData?) -> PlaylistItem?
+    func setActiveEpisodeID(_ episodeID: String, for series: Series, userID: Int?)
 
     func observeTimecodesUpdates() -> AnyPublisher<TimeCodeUpdates, Never>
     func getTimeCode(userID: Int?, episodeID: String) -> TimeCodeData?
@@ -28,7 +28,10 @@ protocol PlayerService: AnyObject {
     func set(timeCodes: [TimeCodeData], series: Series, userID: Int?)
 }
 
-final class PlayerServiceImp: PlayerService {
+final class PlayerServiceImp: PlayerService, Loggable {
+    var defaultLoggingTag: LogTag { .service }
+
+    private let session: SessionService
     private let backendRepository: BackendRepository
     private let settingsRepository: PlayerSettingsRepository
     private let historyRepository: HistoryRepository
@@ -37,26 +40,24 @@ final class PlayerServiceImp: PlayerService {
     private let historyUpdates: PassthroughSubject<HistoryUpdates, Never> = .init()
     private let timecodesUpdates: PassthroughSubject<TimeCodeUpdates, Never> = .init()
 
-    private var cancellabes: Set<AnyCancellable> = []
-
-    private let syncTimeKey: String = "SYNC_TIME_KEY"
-
-    private var lastSyncTime: Date? {
-        didSet {
-            UserDefaults.standard[syncTimeKey] = lastSyncTime
-        }
+    private enum Transfer {
+        case upload([TimeCodeData])
+        case download(Future<Void, Error>.Promise)
     }
+
+    private var transfers: [Int: [Transfer]] = [:]
 
     init(backendRepository: BackendRepository,
          settingsRepository: PlayerSettingsRepository,
          historyRepository: HistoryRepository,
-         episodesRepository: EpisodesRepository) {
+         episodesRepository: EpisodesRepository,
+         session: SessionService) {
+        self.session = session
         self.backendRepository = backendRepository
         self.settingsRepository = settingsRepository
         self.historyRepository = historyRepository
         self.episodesRepository = episodesRepository
         settings = .init(settingsRepository.getSettings())
-        self.lastSyncTime = UserDefaults.standard[syncTimeKey]
     }
 
     func fetchSettings() -> PlayerSettings {
@@ -99,68 +100,100 @@ final class PlayerServiceImp: PlayerService {
             .eraseToAnyPublisher()
     }
 
-    func getActiveEpisodeID(for series: Series) -> String? {
-        let data = historyRepository.getActiveEpisode(for: series.id)
-        switch data {
+    func activeEpisode(for series: Series, userID: Int?, progress: (String) -> TimeCodeData?) -> PlaylistItem? {
+        let playlist = series.playlist
+        let target: String?
+        switch historyRepository.getActiveEpisode(for: series.id, userID: userID) {
         case .id(let episodeID):
-            return episodeID
+            target = episodeID
+        case .legacy(let episodeID):
+            target = progress(episodeID)?.episodeID
         case .index(let index):
-            return series.playlist[safe: index]?.id
-        default:
-            return nil
+            let id = series.episodes[safe: index]?.id
+            target = userID == nil ? id : id.flatMap { progress($0)?.episodeID }
+        case nil:
+            target = nil
         }
+        let start = playlist.firstIndex { $0.id == target } ?? playlist.firstIndex {
+            guard let code = progress($0.id) else { return false }
+            return !code.isWatched && code.time > 0
+        } ?? 0
+        return playlist.dropFirst(start).first { progress($0.id)?.isWatched != true } ?? playlist.last
     }
 
-    func setActiveEpisodeID(_ episodeID: String, for series: Series) {
-        historyRepository.add(series: series, episodeID: episodeID)
+    func setActiveEpisodeID(_ episodeID: String, for series: Series, userID: Int?) {
+        historyRepository.add(series: series, episodeID: episodeID, userID: userID)
         historyUpdates.send(.added(series: series))
     }
 
     func set(timeCodes: [TimeCodeData], series: Series, userID: Int?) {
-        episodesRepository.set(timeCodeData: timeCodes, for: userID)
-        // Only an account has positions on the service. Without one the service answers 403, which
-        // MainRetrier takes for an ended session and answers with a logout.
-        if userID != nil {
-            backendRepository.request(SaveTimecodesRequest(items: timeCodes))
-                .sink { _ in }
-                .store(in: &cancellabes)
-        }
-        timecodesUpdates.send(TimeCodeUpdates(seriesID: series.id, timeCodes: timeCodes))
-    }
-
-    func syncTimeCodes(userID: Int?) -> AnyPublisher<Void, any Error> {
+        guard !timeCodes.isEmpty else { return }
+        episodesRepository.apply(.local, items: timeCodes, for: userID)
+        // A guest POST returns 403, which MainRetrier interprets as an expired session.
         if let userID {
-            return getUserCodes(userID: userID)
+            enqueue(.upload(timeCodes), for: userID)
         }
-        return .just(())
+        timecodesUpdates.send(TimeCodeUpdates(seriesID: series.id, userID: userID, timeCodes: timeCodes))
     }
 
-    private func getUserCodes(userID: Int) -> AnyPublisher<Void, any Error> {
-        let request = GetTimecodesRequest(since: lastSyncTime?.addingTimeInterval(-60 * 2))
-        return backendRepository.request(request)
-        .receive(on: DispatchQueue.global(qos: .userInitiated))
-        .flatMap { [unowned self] remoteCodes in
-            handleCodes(
-                userID: userID,
-                remote: remoteCodes,
-                date: request.date
-            )
+    func syncTimeCodes(userID: Int?) -> AnyPublisher<Void, Error> {
+        guard let userID else { return .just(()) }
+        return Deferred {
+            Future<Void, Error> { promise in
+                self.enqueue(.download(promise), for: userID)
+            }
         }
-        .receive(on: DispatchQueue.main)
+        .subscribe(on: DispatchQueue.main)
         .eraseToAnyPublisher()
     }
 
-    private func handleCodes(
-        userID: Int,
-        remote: [TimeCodeData],
-        date: Date
-    ) -> AnyPublisher<Void, any Error> {
-        lastSyncTime = date
-
-        if !remote.isEmpty {
-            episodesRepository.set(timeCodeData: remote, for: userID)
+    // The server returns no revision. Serialize requests, not just callbacks, so an old read cannot cross an acknowledgement.
+    private func enqueue(_ transfer: Transfer, for userID: Int) {
+        transfers[userID, default: []].append(transfer)
+        guard transfers[userID]?.count == 1 else { return }
+        Task { @MainActor in
+            while let next = transfers[userID]?.first {
+                do {
+                    guard session.currentUserID == userID else { throw CancellationError() }
+                    switch next {
+                    case .upload(let items):
+                        let request = SaveTimecodesRequest(items: items)
+                        for try await _ in backendRepository.request(request).values {
+                            episodesRepository.apply(.accepted, items: items, for: userID)
+                        }
+                    case .download(let promise):
+                        try await download(for: userID)
+                        promise(.success(()))
+                    }
+                } catch {
+                    switch next {
+                    case .upload:
+                        log(.warning, "Episode progress saved locally but not uploaded")
+                    case .download(let promise):
+                        promise(.failure(error))
+                    }
+                }
+                transfers[userID]?.removeFirst()
+            }
+            transfers[userID] = nil
         }
-        return .just(())
+    }
+
+    @MainActor
+    private func download(for userID: Int) async throws {
+        let key = "SYNC_TIME_KEY_\(userID)"
+        let date: Date? = UserDefaults.standard[key]
+        let request = GetTimecodesRequest(since: date?.addingTimeInterval(-120))
+        for try await items in backendRepository.request(request).values {
+            var edited = Set<String>()
+            for case .upload(let codes) in transfers[userID] ?? [] {
+                edited.formUnion(codes.map(\.episodeID))
+            }
+            if !items.isEmpty {
+                episodesRepository.apply(.downloaded(edited: edited), items: items, for: userID)
+            }
+            UserDefaults.standard[key] = request.date
+        }
     }
 
 }
@@ -177,13 +210,16 @@ extension PlayerService {
 
     func save(timeCode: TimeCodeData, of episode: PlaylistItem, in series: Series, userID: Int?) {
         var timeCode = timeCode
-        let watchedAfter = episode.endingRange.map { TimeInterval($0.lowerBound - 1) } ?? episode.duration * 0.9
-        if timeCode.time > watchedAfter {
+        let ending = episode.endingRange.flatMap { range in
+            range.isEmpty ? nil : TimeInterval(range.lowerBound) - 1
+        }
+        let watchedAfter = ending ?? (episode.duration > 0 ? episode.duration * 0.9 : nil)
+        if let watchedAfter, timeCode.time > watchedAfter {
             timeCode.isWatched = true
-            timeCode.time = episode.duration - 1
+            if episode.duration >= 1 { timeCode.time = episode.duration - 1 }
         }
         set(timeCodes: [timeCode], series: series, userID: userID)
-        setActiveEpisodeID(episode.id, for: series)
+        setActiveEpisodeID(episode.id, for: series, userID: userID)
     }
 }
 
@@ -194,5 +230,6 @@ enum HistoryUpdates {
 
 struct TimeCodeUpdates {
     let seriesID: Int
+    let userID: Int?
     let timeCodes: [TimeCodeData]
 }

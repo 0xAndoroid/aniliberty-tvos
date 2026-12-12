@@ -13,39 +13,47 @@ import Foundation
 // whose UserDefaults reach 1 MB (it warns at 512 kB). The watch positions and the continue row therefore live
 // in UserDefaults on tvOS, each with a limit on the number of records.
 
-/// The watch positions of the 2,000 episodes written last, at most about 125 bytes each.
 final class EpisodesDefaultsRepository: EpisodesRepository {
     private struct Position: Codable {
         let time: TimeInterval
         let isWatched: Bool
-        /// When the position was written here. The player passes a position on with the date of its first
-        /// save, so that date cannot tell which positions are the newest.
         let updatedAt: Date
+        let server: PlaybackPoint?
+
+        var isConfirmed: Bool {
+            server?.time == time && server?.watched == isWatched
+        }
     }
 
     private static let key = "TV_POSITIONS_KEY"
     private static let limit = 2000
 
-    /// A sync with the account writes from a background queue while the player writes on the main one.
-    private let lock = NSLock()
-
-    func set(timeCodeData: [TimeCodeData], for userID: Int?) {
+    func apply(_ change: TimeCodeChange, items: [TimeCodeData], for userID: Int?) {
+        var positions = positions
         let now = Date()
-        lock.withLock {
-            var positions = positions
-            for data in timeCodeData {
-                positions[Self.key(userID, data.episodeID)] = Position(
-                    time: data.time,
-                    isWatched: data.isWatched,
-                    updatedAt: now
-                )
-            }
-            if positions.count > Self.limit {
-                let newest = positions.sorted { $0.value.updatedAt > $1.value.updatedAt }.prefix(Self.limit)
-                positions = Dictionary(uniqueKeysWithValues: newest.map { ($0.key, $0.value) })
-            }
-            UserDefaults.standard[Self.key] = positions
+        for code in items {
+            let key = Self.key(userID, code.episodeID)
+            let old = positions[key]
+            let current = old.map { Self.timeCode(code.episodeID, $0) }
+            var server = old?.server
+            guard let value = change.merge(code, into: current, server: &server) else { continue }
+            positions[key] = Position(
+                time: value.time,
+                isWatched: value.isWatched,
+                updatedAt: value == current ? old?.updatedAt ?? now : now,
+                server: server
+            )
         }
+        if positions.count > Self.limit {
+            let newest = positions.sorted { lhs, rhs in
+                if lhs.value.isConfirmed != rhs.value.isConfirmed {
+                    return !lhs.value.isConfirmed
+                }
+                return lhs.value.updatedAt > rhs.value.updatedAt
+            }.prefix(Self.limit)
+            positions = Dictionary(uniqueKeysWithValues: newest.map { ($0.key, $0.value) })
+        }
+        UserDefaults.standard[Self.key] = positions
     }
 
     func getTimeCode(for userID: Int?, episodeID: String) -> TimeCodeData? {
@@ -95,6 +103,7 @@ final class HistoryDefaultsRepository: HistoryRepository {
         let name: Name
         let poster: Poster
         let episodeID: String
+        let viewers: [Int: String]?
     }
 
     private static let key = "TV_HISTORY_KEY"
@@ -109,16 +118,22 @@ final class HistoryDefaultsRepository: HistoryRepository {
             .eraseToAnyPublisher()
     }
 
-    func getActiveEpisode(for seriesID: Int) -> ActiveEpisode? {
-        entries.first { $0.id == seriesID }.map { .id($0.episodeID) }
+    func getActiveEpisode(for seriesID: Int, userID: Int?) -> ActiveEpisode? {
+        guard let entry = entries.first(where: { $0.id == seriesID }) else { return nil }
+        guard let viewers = entry.viewers else { return .legacy(entry.episodeID) }
+        return viewers[userID ?? 0].map(ActiveEpisode.id)
     }
 
-    func add(series: Series, episodeID: String) {
+    func add(series: Series, episodeID: String, userID: Int?) {
+        let entries = entries
+        var viewers = entries.first { $0.id == series.id }?.viewers ?? [:]
+        viewers[userID ?? 0] = episodeID
         let entry = Entry(
             id: series.id,
             name: Entry.Name(main: series.name?.main ?? ""),
             poster: Entry.Poster(src: series.poster?.absoluteString),
-            episodeID: episodeID
+            episodeID: episodeID,
+            viewers: viewers
         )
         UserDefaults.standard[Self.key] = Array(([entry] + entries.filter { $0.id != series.id }).prefix(Self.limit))
     }

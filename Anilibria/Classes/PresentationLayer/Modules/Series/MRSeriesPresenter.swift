@@ -50,6 +50,10 @@ final class SeriesPresenter {
 
         episodesModel.playHandler = { [weak self] episode in
             guard let self else { return }
+            guard !episode.video.isEmpty else {
+                router?.show(error: AppError.plain(message: L10n.Error.episodeUnavailable))
+                return
+            }
             router?.openPlayer(userID: userID, series: series, episode: episode)
         }
 
@@ -103,12 +107,14 @@ extension SeriesPresenter: SeriesEventHandler {
         }).store(in: &updatesBag)
 
         self.sessionService.fetchState().sink { [weak self] state in
+            guard let self else { return }
+            let previous = userID
             switch state {
-            case .user(let user): self?.userID = user.id
-            default: self?.userID = nil
+            case .user(let user): userID = user.id
+            default: userID = nil
             }
-
-            self?.load(self?.view.showUpdatesActivity())
+            if previous != userID { episodesModel.clear() }
+            load(view.showUpdatesActivity())
         }.store(in: &updatesBag)
 
         episodesModel.$activeEpisode.sink { [weak view] item in
@@ -236,11 +242,8 @@ extension SeriesPresenter: SeriesEventHandler {
     }
 
     func play() {
-        self.router.openPlayer(
-            userID: userID,
-            series: series,
-            episode: episodesModel.activeEpisode
-        )
+        guard let episode = episodesModel.activeEpisode else { return }
+        router.openPlayer(userID: userID, series: series, episode: episode)
     }
 
     func download(torrent: Torrent) {

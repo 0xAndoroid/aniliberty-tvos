@@ -1635,6 +1635,23 @@
         }
       }
     },
+    "error.episode_unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This episode is unavailable for playback."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Эта серия недоступна для просмотра."
+          }
+        }
+      }
+    },
     "error.otp_not_found" : {
       "extractionState" : "migrated",
       "localizations" : {

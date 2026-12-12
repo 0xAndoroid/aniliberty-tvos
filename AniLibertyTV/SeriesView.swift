@@ -36,6 +36,11 @@ struct SeriesView: View {
         }
         .scrollClipDisabled()
         .toolbar(.hidden, for: .tabBar)
+        .onChange(of: app.user?.id) {
+            isLoaded = false
+            timeCodes = [:]
+            activeEpisode = nil
+        }
         .task(id: app.user?.id) {
             await load()
         }
@@ -215,17 +220,12 @@ struct SeriesView: View {
     }
 
     private func loadProgress() async {
+        let userID = app.user?.id
         let playlist = series.playlist
-        if let saved = try? await app.player.getTimeCodes(userID: app.user?.id, episodeIDs: playlist.map(\.id)).firstValue() {
-            timeCodes = saved
-        }
-        var index = app.player.getActiveEpisodeID(for: series).flatMap { id in
-            playlist.firstIndex { $0.id == id }
-        } ?? 0
-        while index < playlist.count - 1, timeCodes[playlist[index].id]?.isWatched == true {
-            index += 1
-        }
-        activeEpisode = playlist[safe: index]
+        let progress = app.player.getTimeCodes(userID: userID, episodeIDs: playlist.map(\.id))
+        guard let saved = try? await progress.firstValue(), userID == app.user?.id else { return }
+        timeCodes = saved
+        activeEpisode = app.player.activeEpisode(for: series, userID: userID) { saved[$0] }
     }
 
     private func setFavorite(_ add: Bool) async {
@@ -259,7 +259,9 @@ private struct EpisodeRow: View {
                 Label(L10n.Common.Collections.watched, systemImage: "checkmark")
                     .foregroundStyle(.secondary)
             } else if let position = timeCode?.time, position > 0 {
-                Text("\(Self.time.string(from: position) ?? "") / \(Self.time.string(from: episode.duration) ?? "")")
+                let elapsed = Self.time.string(from: position) ?? ""
+                let total = Self.time.string(from: episode.duration) ?? ""
+                Text(episode.duration > 0 ? "\(elapsed) / \(total)" : elapsed)
                     .foregroundStyle(Theme.brand)
             } else {
                 Text(Self.time.string(from: episode.duration) ?? "")

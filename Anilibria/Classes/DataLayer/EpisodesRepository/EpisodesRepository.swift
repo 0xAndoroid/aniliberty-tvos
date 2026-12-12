@@ -26,9 +26,43 @@ final class EpisodesRepositoryPart: DIPart {
 }
 
 protocol EpisodesRepository {
-    func set(timeCodeData: [TimeCodeData], for userID: Int?)
+    func apply(_ change: TimeCodeChange, items: [TimeCodeData], for userID: Int?)
     func getTimeCode(for userID: Int?, episodeID: String) -> TimeCodeData?
     func getTimeCodes(for userID: Int?, episodeIDs: [String]) -> AnyPublisher<[String: TimeCodeData], Never>
+}
+
+struct PlaybackPoint: Codable, Equatable {
+    let time: TimeInterval
+    let watched: Bool
+
+    init(_ code: TimeCodeData) {
+        time = code.time
+        watched = code.isWatched
+    }
+}
+
+enum TimeCodeChange {
+    case local
+    case accepted
+    case downloaded(edited: Set<String>)
+
+    func merge(_ code: TimeCodeData, into current: TimeCodeData?, server: inout PlaybackPoint?) -> TimeCodeData? {
+        switch self {
+        case .local:
+            return code
+        case .accepted:
+            server = PlaybackPoint(code)
+            return current
+        case .downloaded(let edited):
+            let previous = server
+            server = PlaybackPoint(code)
+            // The wire has no edit version. An existing row with no baseline may be a failed pre-upgrade save.
+            if let current, previous == nil || previous == server || edited.contains(code.episodeID) {
+                return current
+            }
+            return code
+        }
+    }
 }
 
 final class EpisodesRepositoryImp: EpisodesRepository {
@@ -43,8 +77,8 @@ final class EpisodesRepositoryImp: EpisodesRepository {
             holder.context.fetch(
                 EpisodeContextEntity.self,
                 predicate: NSPredicate(
-                    format: "userID == %i AND episodeID == %@",
-                    userID ?? 0,
+                    format: "userID == %lld AND episodeID == %@",
+                    Int64(userID ?? 0),
                     episodeID
                 )
             )
@@ -52,39 +86,42 @@ final class EpisodesRepositoryImp: EpisodesRepository {
         }
     }
 
-    func set(timeCodeData: [TimeCodeData], for userID: Int?) {
+    func apply(_ change: TimeCodeChange, items: [TimeCodeData], for userID: Int?) {
         let context = holder.context
-        var items: [String: TimeCodeData] = [:]
-        timeCodeData.forEach { data in
-            items[data.episodeID] = data
-        }
+        let key = "EPISODE_SERVER_\(userID ?? 0)"
         context.performAndWait {
+            var server: [String: PlaybackPoint] = UserDefaults.standard[key] ?? [:]
             let predicate = NSPredicate(
-                format: "userID == %i AND episodeID in %@",
-                userID ?? 0,
-                Array(items.keys)
+                format: "userID == %lld AND episodeID in %@",
+                Int64(userID ?? 0),
+                items.map(\.episodeID)
             )
-            let entities = context.fetch(EpisodeContextEntity.self, predicate: predicate)
-            entities.forEach { entity in
-                if let data = items.removeValue(forKey: entity.episodeID ?? "") {
-                    entity.update(with: data, userID: userID)
+            var rows: [String: EpisodeContextEntity] = [:]
+            for entity in context.fetch(EpisodeContextEntity.self, predicate: predicate) {
+                if let id = entity.episodeID { rows[id] = entity }
+            }
+
+            for code in items {
+                let id = code.episodeID
+                let current = rows[id]?.toTimeCode()
+                let result = change.merge(code, into: current, server: &server[id])
+                if let result, result != current {
+                    let row = rows[id] ?? EpisodeContextEntity(context: context)
+                    row.update(with: result, userID: userID)
+                    rows[id] = row
                 }
             }
-
-            items.values.forEach { data in
-                let entity = EpisodeContextEntity(context: context)
-                entity.update(with: data, userID: userID)
-            }
-
             context.saveIfNeeded()
+            if case .local = change { return }
+            UserDefaults.standard[key] = server
         }
     }
 
     func getTimeCodes(for userID: Int?, episodeIDs: [String]) -> AnyPublisher<[String: TimeCodeData], Never> {
         holder.getBackgroundContext().map { context in
             let predicate = NSPredicate(
-                format: "userID == %i AND episodeID in %@",
-                userID ?? 0,
+                format: "userID == %lld AND episodeID in %@",
+                Int64(userID ?? 0),
                 episodeIDs
             )
             return context.fetch(EpisodeContextEntity.self, predicate: predicate)

@@ -118,7 +118,7 @@ extension PlayerViewModel {
         changed = currentTimeCode?.time != time
         currentTimeCode?.time = time
         skipViewModel.update(time: time)
-        if time >= playItem.value.duration {
+        if playItem.value.duration > 0, time >= playItem.value.duration {
             save()
             seriesEnded()
         }

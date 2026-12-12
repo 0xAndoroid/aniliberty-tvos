@@ -41,7 +41,7 @@ final class EpisodeCell: RippleViewCell {
             effectView.isHidden = true
             watchedButton.setImage(.System.checkmarkAppFill, for: .normal)
         } else {
-            progressView.progress = Float(episode.timecode.time) / Float(episode.item.duration)
+            progressView.progress = episode.item.duration > 0 ? Float(episode.timecode.time / episode.item.duration) : 0
             effectView.isHidden = false
             watchedButton.setImage(.System.app, for: .normal)
         }

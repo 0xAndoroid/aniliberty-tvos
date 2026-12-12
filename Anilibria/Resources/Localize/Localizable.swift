@@ -444,6 +444,10 @@ enum L10n {
         static var `configurationNotFound`: String {
             return L10n.tr("Localizable", "error.configuration_not_found")
         }
+        /// This episode is unavailable for playback.
+        static var `episodeUnavailable`: String {
+            return L10n.tr("Localizable", "error.episode_unavailable")
+        }
         /// OTP is not found
         static var `otpNotFound`: String {
             return L10n.tr("Localizable", "error.otp_not_found")
