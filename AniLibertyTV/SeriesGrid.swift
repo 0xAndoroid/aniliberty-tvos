@@ -85,15 +85,18 @@ struct PagedSeriesGrid: View {
             SeriesGrid(series: pages.items) {
                 Task { await pages.loadMore() }
             }
-        } else if let error = pages.error {
+        }
+        if let error = pages.error {
             LoadFailure(message: error) {
                 Task { await pages.loadMore() }
             }
-        } else if pages.isLoading {
-            ProgressView()
-                .frame(maxWidth: .infinity, minHeight: 400)
-        } else {
-            ContentUnavailableView(emptyMessage, systemImage: "tray")
+        } else if pages.items.isEmpty {
+            if pages.isLoading {
+                ProgressView()
+                    .frame(maxWidth: .infinity, minHeight: 400)
+            } else {
+                ContentUnavailableView(emptyMessage, systemImage: "tray")
+            }
         }
     }
 }
