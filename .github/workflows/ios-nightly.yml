@@ -14,6 +14,11 @@ on:
         type: choice
         options: [macbook-home, studio]
         default: macbook-home
+      deferrable:
+        description: Background nightly run the Studio may pair with another nightly job (Pika's nightly dispatcher sets it)
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: ios-nightly-${{ github.ref }}
