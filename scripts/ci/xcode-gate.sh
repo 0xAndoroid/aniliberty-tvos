@@ -167,7 +167,6 @@ if [[ $mode == nightly ]]; then
     -destination 'generic/platform=tvOS Simulator' \
     build
 
-  # Device builds compile against the Apple TV SDK without requiring a signing certificate on CI.
   run_xcodebuild "AniLibertyTV (tvOS device)" \
     -scheme AniLibertyTV \
     -destination 'generic/platform=tvOS' \

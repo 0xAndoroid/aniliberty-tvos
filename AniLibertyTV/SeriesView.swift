@@ -201,7 +201,6 @@ struct SeriesView: View {
         loadError = nil
         do {
             if let userID = app.user?.id {
-                // As on iOS, the positions saved from other devices arrive before the episodes are shown.
                 _ = try? await app.player.syncTimeCodes(userID: userID).firstValue()
             }
             series = try await app.main.series(with: series.id).firstValue()

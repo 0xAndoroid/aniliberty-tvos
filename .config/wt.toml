@@ -1,4 +1,2 @@
-# `wt hook pre-merge -y` runs these on the commit about to land (`wt -y land <sha>` runs them, then
-# pushes): every check the pull-request workflow ran.
 [[pre-merge]]
 swiftlint = "scripts/ci/swiftlint.sh"

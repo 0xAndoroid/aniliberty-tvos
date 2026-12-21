@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Skip iOS & tvOS nightly builds when HEAD already has a completed gate verdict."""
 
 import json
 import os
