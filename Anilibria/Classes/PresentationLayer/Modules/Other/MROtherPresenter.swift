@@ -32,13 +32,10 @@ extension OtherPresenter: OtherEventHandler {
         self.sessionService
             .fetchState()
             .sink(onNext: { [weak self] state in
-                switch state {
-                case .guest:
-                    self?.isAuthorized = false
-                    self?.view.set(user: nil, loading: false)
-                case let .user(value):
-                    self?.isAuthorized = true
-                    self?.view.set(user: value, loading: false)
+                self?.isAuthorized = state.user != nil
+                self?.view.set(user: state.user, loading: false)
+                if case .restoreFailed(let failure) = state {
+                    self?.router.show(error: failure)
                 }
             })
             .store(in: &bag)

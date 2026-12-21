@@ -6,6 +6,7 @@
 //  Copyright © 2022 Иван Морозов. All rights reserved.
 //
 
+import Combine
 import Foundation
 
 protocol LoadRetrier {
@@ -18,5 +19,5 @@ protocol LoadRetrier {
 }
 
 protocol AsyncRequestModifier {
-    func modify(_ request: any BackendAPIRequest, completion: @escaping (any BackendAPIRequest) -> Void)
+    func modify(_ request: any BackendAPIRequest) -> AnyPublisher<any BackendAPIRequest, Never>
 }

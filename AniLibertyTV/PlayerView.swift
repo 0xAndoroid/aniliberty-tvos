@@ -14,9 +14,10 @@ struct PlayerView: UIViewControllerRepresentable {
     let episode: PlaylistItem
     let userID: Int?
     let service: PlayerService
+    let onFailure: (String) -> Void
 
     func makeCoordinator() -> Playback {
-        Playback(series: series, episode: episode, userID: userID, service: service)
+        Playback(series: series, episode: episode, userID: userID, service: service, onFailure: onFailure)
     }
 
     func makeUIViewController(context: Context) -> AVPlayerViewController {
@@ -36,12 +37,14 @@ final class Playback {
     private let series: Series
     private let userID: Int?
     private let service: PlayerService
+    private let onFailure: (String) -> Void
     private let player = AVPlayer()
 
     private var item: PlayItem
     private var timeCode: TimeCodeData
     private var observers: [NSObjectProtocol] = []
     private var readiness: NSKeyValueObservation?
+    private var hasFailed = false
     private weak var controller: AVPlayerViewController?
     /// False while an episode loads. Until it is ready to play, the system controls count a skip by the viewer
     /// from zero instead of the start position, and the player's clock may still read zero, so skipping is off
@@ -52,10 +55,11 @@ final class Playback {
         }
     }
 
-    init(series: Series, episode: PlaylistItem, userID: Int?, service: PlayerService) {
+    init(series: Series, episode: PlaylistItem, userID: Int?, service: PlayerService, onFailure: @escaping (String) -> Void) {
         self.series = series
         self.userID = userID
         self.service = service
+        self.onFailure = onFailure
         timeCode = service.startTimeCode(for: episode, userID: userID)
         item = PlayItem(
             index: series.playlist.firstIndex(of: episode) ?? 0,
@@ -80,6 +84,14 @@ final class Playback {
                 self?.save()
             }
         }
+        let failure = AVPlayerItem.failedToPlayToEndTimeNotification
+        observers.append(center.addObserver(forName: failure, object: nil, queue: .main) { [weak self] notification in
+            guard let self, let playerItem = notification.object as? AVPlayerItem, playerItem === player.currentItem else {
+                return
+            }
+            let error = notification.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error
+            fail(error ?? playerItem.error)
+        })
     }
 
     func stop() {
@@ -89,7 +101,10 @@ final class Playback {
     }
 
     private func load() {
-        guard let url = item.url else { return }
+        guard let url = item.url else {
+            fail(nil)
+            return
+        }
         let playerItem = AVPlayerItem(url: url)
         playerItem.externalMetadata = [
             metadata(.commonIdentifierTitle, series.name?.main ?? ""),
@@ -101,8 +116,15 @@ final class Playback {
         player.seek(to: start, toleranceBefore: .zero, toleranceAfter: .zero)
         readiness = playerItem.observe(\.status) { [weak self] playerItem, _ in
             DispatchQueue.main.async {
-                guard let self, playerItem.status == .readyToPlay, self.player.currentItem === playerItem else { return }
-                self.isReady = true
+                guard let self, self.player.currentItem === playerItem else { return }
+                switch playerItem.status {
+                case .readyToPlay:
+                    self.isReady = true
+                case .failed:
+                    self.fail(playerItem.error)
+                default:
+                    break
+                }
             }
         }
         player.play()
@@ -134,6 +156,15 @@ final class Playback {
         guard isReady, position.isFinite, position != timeCode.time else { return }
         timeCode.time = position
         service.save(timeCode: timeCode, of: item.value, in: series, userID: userID)
+    }
+
+    private func fail(_ error: Error?) {
+        guard !hasFailed else { return }
+        hasFailed = true
+        player.pause()
+        let message = error?.message ?? "Не удалось воспроизвести видео"
+        // Deferred: the first load runs inside SwiftUI's view update, where the handler must not change state.
+        DispatchQueue.main.async { [onFailure] in onFailure(message) }
     }
 
     private func metadata(_ identifier: AVMetadataIdentifier, _ value: String) -> AVMetadataItem {

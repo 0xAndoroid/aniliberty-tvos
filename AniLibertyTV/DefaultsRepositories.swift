@@ -11,7 +11,38 @@ import Foundation
 
 // tvOS may delete everything an app stores on the device except its UserDefaults, and it terminates an app
 // whose UserDefaults reach 1 MB (it warns at 512 kB). The watch positions and the continue row therefore live
-// in UserDefaults on tvOS, each with a limit on the number of records.
+// in UserDefaults on tvOS, each under a byte budget that keeps their sum well below the warning.
+
+enum DefaultsBudget {
+    /// Encodes the longest prefix of `items` whose encoding fits in `limit` bytes, so callers order `items` by
+    /// what to keep first. An item whose own encoding exceeds `recordLimit` is skipped rather than counted, so
+    /// one oversized record cannot evict the rest. Assumes a longer prefix never encodes shorter, as holds for
+    /// JSON arrays and objects.
+    static func encodeLongestPrefix<Item>(
+        of items: [Item],
+        recordLimit: Int,
+        within limit: Int,
+        encode: ([Item]) throws -> Data
+    ) rethrows -> Data {
+        let items = try items.filter { try encode([$0]).count <= recordLimit }
+        let all = try encode(items)
+        if all.count <= limit { return all }
+        var fitting = try encode([])
+        var low = 0
+        var high = items.count - 1
+        while low < high {
+            let middle = (low + high + 1) / 2
+            let data = try encode(Array(items.prefix(middle)))
+            if data.count <= limit {
+                fitting = data
+                low = middle
+            } else {
+                high = middle - 1
+            }
+        }
+        return fitting
+    }
+}
 
 final class EpisodesDefaultsRepository: EpisodesRepository {
     private struct Position: Codable {
@@ -26,42 +57,56 @@ final class EpisodesDefaultsRepository: EpisodesRepository {
     }
 
     private static let key = "TV_POSITIONS_KEY"
-    private static let limit = 2000
+    private static let byteBudget = 320_000
+    /// About 25 times a real record, which holds a UUID episode ID and a few numbers.
+    private static let recordLimit = 4_000
+
+    private let lock = NSLock()
 
     func apply(_ change: TimeCodeChange, items: [TimeCodeData], for userID: Int?) {
-        var positions = positions
-        let now = Date()
-        for code in items {
-            let key = Self.key(userID, code.episodeID)
-            let old = positions[key]
-            let current = old.map { Self.timeCode(code.episodeID, $0) }
-            var server = old?.server
-            guard let value = change.merge(code, into: current, server: &server) else { continue }
-            positions[key] = Position(
-                time: value.time,
-                isWatched: value.isWatched,
-                updatedAt: value == current ? old?.updatedAt ?? now : now,
-                server: server
-            )
-        }
-        if positions.count > Self.limit {
-            let newest = positions.sorted { lhs, rhs in
+        lock.withLock {
+            var positions = positions
+            let now = Date()
+            for code in items {
+                let key = Self.key(userID, code.episodeID)
+                let old = positions[key]
+                let current = old.map { Self.timeCode(code.episodeID, $0) }
+                var server = old?.server
+                guard let value = change.merge(code, into: current, server: &server) else { continue }
+                positions[key] = Position(
+                    time: value.time,
+                    isWatched: value.isWatched,
+                    updatedAt: value == current ? old?.updatedAt ?? now : now,
+                    server: server
+                )
+            }
+            // Unconfirmed positions go first: evicting one would lose progress the server never received.
+            let ordered = positions.sorted { lhs, rhs in
                 if lhs.value.isConfirmed != rhs.value.isConfirmed {
                     return !lhs.value.isConfirmed
                 }
                 return lhs.value.updatedAt > rhs.value.updatedAt
-            }.prefix(Self.limit)
-            positions = Dictionary(uniqueKeysWithValues: newest.map { ($0.key, $0.value) })
+            }
+            let encoder = JSONEncoder()
+            if let data = try? DefaultsBudget.encodeLongestPrefix(
+                of: ordered,
+                recordLimit: Self.recordLimit,
+                within: Self.byteBudget,
+                encode: { kept in try encoder.encode(Dictionary(uniqueKeysWithValues: kept.map { ($0.key, $0.value) })) }
+            ) {
+                UserDefaults.standard.set(data, forKey: Self.key)
+            }
         }
-        UserDefaults.standard[Self.key] = positions
     }
 
     func getTimeCode(for userID: Int?, episodeID: String) -> TimeCodeData? {
-        positions[Self.key(userID, episodeID)].map { Self.timeCode(episodeID, $0) }
+        lock.withLock {
+            positions[Self.key(userID, episodeID)].map { Self.timeCode(episodeID, $0) }
+        }
     }
 
     func getTimeCodes(for userID: Int?, episodeIDs: [String]) -> AnyPublisher<[String: TimeCodeData], Never> {
-        let positions = positions
+        let positions = lock.withLock { positions }
         var timeCodes: [String: TimeCodeData] = [:]
         for episodeID in episodeIDs {
             timeCodes[episodeID] = positions[Self.key(userID, episodeID)].map { Self.timeCode(episodeID, $0) }
@@ -87,10 +132,10 @@ final class EpisodesDefaultsRepository: EpisodesRepository {
     }
 }
 
-/// The continue row: the newest 100 titles. An entry holds the part of a title's JSON that the row shows, so the
-/// stored list also decodes as `[Series]`; the title page loads the rest from the service.
+/// The continue row, newest first.
 final class HistoryDefaultsRepository: HistoryRepository {
-    private struct Entry: Codable {
+    /// The stored layout keeps the JSON shape of the title fields it holds, which earlier builds wrote.
+    private struct HistoryEntry: Codable {
         struct Name: Codable {
             let main: String
         }
@@ -104,45 +149,66 @@ final class HistoryDefaultsRepository: HistoryRepository {
         let poster: Poster
         let episodeID: String
         let viewers: [Int: String]?
+
+        var preview: SeriesPreview {
+            SeriesPreview(id: id, name: name.main, poster: URLConverter().convert(from: poster.src))
+        }
     }
 
     private static let key = "TV_HISTORY_KEY"
-    private static let limit = 100
+    private static let byteBudget = 48_000
+    /// About 10 times a real entry, which holds a title, a poster path and a few episode IDs.
+    private static let recordLimit = 4_000
 
-    func getSeriesHistory() -> AnyPublisher<[Series], Never> {
-        // Decoded off the main thread, as in the Core Data repository: decoding a title converts its description
-        // from HTML, which takes about 2 ms a title even when the description is empty.
-        Deferred { Just(UserDefaults.standard[Self.key] ?? [Series]()) }
-            .subscribe(on: DispatchQueue.global(qos: .userInitiated))
-            .receive(on: DispatchQueue.main)
-            .eraseToAnyPublisher()
+    private let lock = NSLock()
+
+    func getPreviews() -> AnyPublisher<[SeriesPreview], Never> {
+        .just(lock.withLock { entries }.map(\.preview))
     }
 
     func getActiveEpisode(for seriesID: Int, userID: Int?) -> ActiveEpisode? {
-        guard let entry = entries.first(where: { $0.id == seriesID }) else { return nil }
+        guard let entry = lock.withLock({ entries.first { $0.id == seriesID } }) else { return nil }
         guard let viewers = entry.viewers else { return .legacy(entry.episodeID) }
         return viewers[userID ?? 0].map(ActiveEpisode.id)
     }
 
     func add(series: Series, episodeID: String, userID: Int?) {
-        let entries = entries
-        var viewers = entries.first { $0.id == series.id }?.viewers ?? [:]
-        viewers[userID ?? 0] = episodeID
-        let entry = Entry(
-            id: series.id,
-            name: Entry.Name(main: series.name?.main ?? ""),
-            poster: Entry.Poster(src: series.poster?.absoluteString),
-            episodeID: episodeID,
-            viewers: viewers
-        )
-        UserDefaults.standard[Self.key] = Array(([entry] + entries.filter { $0.id != series.id }).prefix(Self.limit))
+        lock.withLock {
+            let entries = entries
+            var viewers = entries.first { $0.id == series.id }?.viewers ?? [:]
+            viewers[userID ?? 0] = episodeID
+            let entry = HistoryEntry(
+                id: series.id,
+                name: HistoryEntry.Name(main: series.name?.main ?? ""),
+                poster: HistoryEntry.Poster(src: series.poster?.absoluteString),
+                episodeID: episodeID,
+                viewers: viewers
+            )
+            // An entry too large to store leaves the title's previous entry in place.
+            guard let size = try? JSONEncoder().encode([entry]).count, size <= Self.recordLimit else { return }
+            store([entry] + entries.filter { $0.id != series.id })
+        }
     }
 
     func remove(seriesID: Int) {
-        UserDefaults.standard[Self.key] = entries.filter { $0.id != seriesID }
+        lock.withLock {
+            store(entries.filter { $0.id != seriesID })
+        }
     }
 
-    private var entries: [Entry] {
+    private var entries: [HistoryEntry] {
         UserDefaults.standard[Self.key] ?? []
+    }
+
+    private func store(_ entries: [HistoryEntry]) {
+        let encoder = JSONEncoder()
+        if let data = try? DefaultsBudget.encodeLongestPrefix(
+            of: entries,
+            recordLimit: Self.recordLimit,
+            within: Self.byteBudget,
+            encode: encoder.encode
+        ) {
+            UserDefaults.standard.set(data, forKey: Self.key)
+        }
     }
 }

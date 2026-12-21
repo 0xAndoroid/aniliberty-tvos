@@ -448,9 +448,17 @@ enum L10n {
         static var `episodeUnavailable`: String {
             return L10n.tr("Localizable", "error.episode_unavailable")
         }
+        /// Network Error: %d
+        static func network(_ arg1: Int) -> String {
+            return L10n.tr("Localizable", "error.network", arg1)
+        }
         /// OTP is not found
         static var `otpNotFound`: String {
             return L10n.tr("Localizable", "error.otp_not_found")
+        }
+        /// Could not load your profile. Sign in again or reopen the app later.
+        static var `profileUnavailable`: String {
+            return L10n.tr("Localizable", "error.profile_unavailable")
         }
         /// Recovery token is not correct
         static var `recoveryTokenNotFound`: String {

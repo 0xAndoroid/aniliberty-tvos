@@ -1652,6 +1652,23 @@
         }
       }
     },
+    "error.network" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Network Error: %d"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ошибка сети: %d"
+          }
+        }
+      }
+    },
     "error.otp_not_found" : {
       "extractionState" : "migrated",
       "localizations" : {
@@ -1665,6 +1682,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OTP не найден"
+          }
+        }
+      }
+    },
+    "error.profile_unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not load your profile. Sign in again or reopen the app later."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не удалось загрузить профиль. Войдите снова или откройте приложение позже."
           }
         }
       }

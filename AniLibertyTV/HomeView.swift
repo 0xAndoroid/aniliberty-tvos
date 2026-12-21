@@ -12,7 +12,7 @@ struct HomeView: View {
     @Environment(AppModel.self) private var app
 
     @State private var latest: [Series] = []
-    @State private var history: [Series] = []
+    @State private var history: [SeriesPreview] = []
     @State private var error: String?
 
     var body: some View {
@@ -23,8 +23,8 @@ struct HomeView: View {
                         SectionTitle("Продолжить просмотр")
                         ScrollView(.horizontal) {
                             LazyHStack(spacing: SeriesGrid.spacing) {
-                                ForEach(history, id: \.id) { series in
-                                    PosterCard(series: series)
+                                ForEach(history, id: \.id) { preview in
+                                    PosterCard(preview: preview, value: preview)
                                         .containerRelativeFrame(.horizontal, count: 6, spacing: SeriesGrid.spacing)
                                 }
                             }
@@ -73,8 +73,8 @@ struct HomeView: View {
     }
 
     private func loadHistory() async {
-        if let series = try? await app.player.fetchSeriesHistory().firstValue() {
-            history = series
+        if let previews = try? await app.player.fetchHistoryPreviews().firstValue() {
+            history = previews
         }
     }
 }

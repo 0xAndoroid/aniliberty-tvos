@@ -58,16 +58,8 @@ final class BackendRepositoryImp: BackendRepository, Loggable {
         request: any BackendAPIRequest,
         retrier: LoadRetrier?,
     ) -> AnyPublisher<NetworkResponse, Error> {
-        return Deferred<Future<any BackendAPIRequest, Error>> {
-            Future<any BackendAPIRequest, Error> { [weak self] promise in
-                if let modifier = self?.modifier {
-                    modifier.modify(request) {
-                        promise(.success($0))
-                    }
-                } else {
-                    promise(.success(request))
-                }
-            }
+        return Deferred { [self] in
+            modifier?.modify(request) ?? .just(request)
         }
         .flatMap { [unowned self] in
             run(request: $0, retrier: retrier)

@@ -40,7 +40,6 @@ open class NetworkManager: Loggable {
             body: body,
             headers: headers
         )
-        log(.debug, request.curl)
         return send(request: request)
     }
 
@@ -80,27 +79,5 @@ open class NetworkManager: Loggable {
         }
 
         return request
-    }
-}
-
-extension URLRequest {
-    public var curl: String {
-        var data : String = ""
-        let complement = "\\\n"
-        let method = "-X \(self.httpMethod ?? "GET") \(complement)"
-        let urlAbsoluteString: String = url?.absoluteString ?? ""
-        let url = "'\(urlAbsoluteString)'"
-
-        let header = self.allHTTPHeaderFields?.reduce("", { (result, data) -> String in
-            return result + "-H '\(data.key): \(data.value)' \(complement)"
-        }) ?? ""
-
-        if let bodyData = self.httpBody, let bodyString = String(data: bodyData, encoding: .utf8) {
-            data = "-d '\(bodyString)' \(complement)"
-        }
-
-        let command = "curl -i " + complement + method + header + data + url
-
-        return command
     }
 }

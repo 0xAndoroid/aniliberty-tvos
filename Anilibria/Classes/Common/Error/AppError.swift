@@ -10,6 +10,11 @@ public enum AppError: Error {
     case network(statusCode: Int)
     case other(error: Error)
     case plain(message: String)
+
+    var rejectsAuthorization: Bool {
+        guard case .network(let status) = self else { return false }
+        return status == 401 || status == 403
+    }
 }
 
 extension AppError: ErrorDisplayable {
@@ -23,7 +28,7 @@ extension AppError: ErrorDisplayable {
             switch code {
             case 403: return L10n.Error.authorizationInvalid
             case 401: return L10n.Error.authorizationFailed
-            default: return "Network Error: \(code)"
+            default: return L10n.Error.network(code)
             }
         case let .plain(message):
             return message

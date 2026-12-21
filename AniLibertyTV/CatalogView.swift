@@ -14,12 +14,22 @@ struct CatalogView: View {
     @State private var pages = SeriesPages()
     @State private var options = FilterData()
     @State private var filter = SeriesSearchData.Filter()
+    @State private var loadedFilter: SeriesSearchData.Filter?
+    @State private var optionsError: String?
+    @State private var optionsAttempt = 0
 
     var body: some View {
         SeriesStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 40) {
                     HStack(spacing: 40) {
+                        if let optionsError {
+                            Text(optionsError)
+                                .foregroundStyle(Theme.brand)
+                            Button(L10n.Buttons.retry) {
+                                optionsAttempt += 1
+                            }
+                        }
                         Menu {
                             Picker(L10n.Screen.Filter.sotring, selection: $filter.sorting) {
                                 Text(L10n.Common.default).tag(String?.none)
@@ -47,22 +57,27 @@ struct CatalogView: View {
                 }
             }
         }
-        .task {
-            if pages.items.isEmpty {
-                await reload()
-            }
-            if options.sortings.isEmpty, let loaded = try? await app.catalog.fetchFilterData().firstValue() {
-                options = loaded
+        .task(id: filter) {
+            guard filter != loadedFilter || pages.items.isEmpty else { return }
+            loadedFilter = filter
+            await pages.reload { [catalog = app.catalog, filter] page, limit in
+                catalog.fetchCatalog(page: page, limit: limit, data: SeriesSearchData(filter: filter))
             }
         }
-        .onChange(of: filter) {
-            Task { await reload() }
+        .task(id: optionsAttempt) {
+            await loadOptions()
         }
     }
 
-    private func reload() async {
-        await pages.reload { [catalog = app.catalog, filter] page, limit in
-            catalog.fetchCatalog(page: page, limit: limit, data: SeriesSearchData(filter: filter))
+    private func loadOptions() async {
+        guard options.sortings.isEmpty else { return }
+        optionsError = nil
+        do {
+            options = try await app.catalog.fetchFilterData().firstValue()
+        } catch {
+            if !(error is CancellationError) {
+                optionsError = error.message
+            }
         }
     }
 

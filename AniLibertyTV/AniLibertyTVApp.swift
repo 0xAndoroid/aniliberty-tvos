@@ -10,27 +10,42 @@ import SwiftUI
 
 @main
 struct AniLibertyTVApp: App {
-    @State private var app = AppModel()
+    /// Hosted unit tests run inside this app; its screens would start real requests behind them.
+    private static let isTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+
+    @State private var app = isTestHost ? nil : AppModel()
 
     var body: some Scene {
         WindowGroup {
-            ZStack {
+            if let app {
+                RootView(app: app)
+            } else {
                 Theme.canvas.ignoresSafeArea()
-                TabView {
-                    HomeView()
-                        .tabItem { Text(L10n.Screen.Feed.title) }
-                    CatalogView()
-                        .tabItem { Text("Каталог") }
-                    FavoritesView()
-                        .tabItem { Text(L10n.Common.Collections.favorites) }
-                    ProfileView()
-                        .tabItem { Text("Профиль") }
-                    SearchView()
-                        .tabItem { Label(L10n.Screen.Catalog.title, systemImage: "magnifyingglass") }
-                }
             }
-            .environment(app)
         }
+    }
+}
+
+private struct RootView: View {
+    let app: AppModel
+
+    var body: some View {
+        ZStack {
+            Theme.canvas.ignoresSafeArea()
+            TabView {
+                HomeView()
+                    .tabItem { Text(L10n.Screen.Feed.title) }
+                CatalogView()
+                    .tabItem { Text("Каталог") }
+                FavoritesView()
+                    .tabItem { Text(L10n.Common.Collections.favorites) }
+                ProfileView()
+                    .tabItem { Text("Профиль") }
+                SearchView()
+                    .tabItem { Label(L10n.Screen.Catalog.title, systemImage: "magnifyingglass") }
+            }
+        }
+        .environment(app)
     }
 }
 

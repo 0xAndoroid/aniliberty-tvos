@@ -9,9 +9,16 @@
 import SwiftUI
 
 struct FavoritesView: View {
+    private struct LoadKey: Equatable {
+        let userID: Int?
+        let revision: Int
+    }
+
     @Environment(AppModel.self) private var app
 
     @State private var pages = SeriesPages()
+    @State private var revision = 0
+    @State private var loadedKey: LoadKey?
 
     var body: some View {
         SeriesStack {
@@ -25,24 +32,23 @@ struct FavoritesView: View {
                 ScrollView {
                     PagedSeriesGrid(pages: pages, emptyMessage: L10n.Stub.Collection.message)
                 }
-                .task {
-                    if pages.items.isEmpty {
-                        await reload()
-                    }
-                }
                 .onReceive(app.favorites.favoritesUpdates()) { _ in
-                    Task { await reload() }
+                    revision += 1
                 }
             }
         }
-        .onChange(of: app.user?.id) {
-            Task { await reload() }
-        }
-    }
-
-    private func reload() async {
-        await pages.reload { [favorites = app.favorites] page, limit in
-            favorites.fetchSeries(limit: limit, page: page, data: SeriesSearchData())
+        .task(id: LoadKey(userID: app.user?.id, revision: revision)) {
+            let key = LoadKey(userID: app.user?.id, revision: revision)
+            guard app.user != nil else {
+                pages.reset()
+                loadedKey = nil
+                return
+            }
+            guard key != loadedKey || pages.items.isEmpty else { return }
+            loadedKey = key
+            await pages.reload { [favorites = app.favorites] page, limit in
+                favorites.fetchSeries(limit: limit, page: page, data: SeriesSearchData())
+            }
         }
     }
 }

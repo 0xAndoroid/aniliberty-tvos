@@ -17,20 +17,21 @@ struct SeriesStack<Content: View>: View {
         NavigationStack {
             content
                 .navigationDestination(for: Series.self) { SeriesView(series: $0) }
+                .navigationDestination(for: SeriesPreview.self) { SeriesView(id: $0.id, preview: $0) }
         }
     }
 }
 
-struct PosterCard: View {
-    static let aspectRatio: CGFloat = 7 / 10
-
-    let series: Series
+/// Shows `preview` and navigates to `value`, which a `SeriesStack` destination resolves.
+struct PosterCard<Value: Hashable>: View {
+    let preview: SeriesPreview
+    let value: Value
 
     var body: some View {
-        NavigationLink(value: series) {
-            PosterImage(url: series.poster)
+        NavigationLink(value: value) {
+            PosterImage(url: preview.poster)
                 .hoverEffect(.highlight)
-            Text(series.name?.main ?? "")
+            Text(preview.name)
                 .font(.caption)
                 .lineLimit(2, reservesSpace: true)
                 .multilineTextAlignment(.leading)
@@ -41,11 +42,13 @@ struct PosterCard: View {
 }
 
 struct PosterImage: View {
+    static let aspectRatio: CGFloat = 7 / 10
+
     let url: URL?
 
     var body: some View {
         Theme.surface
-            .aspectRatio(PosterCard.aspectRatio, contentMode: .fit)
+            .aspectRatio(Self.aspectRatio, contentMode: .fit)
             .overlay {
                 KFImage(url)
                     .fade(duration: 0.2)
@@ -65,7 +68,7 @@ struct SeriesGrid: View {
     var body: some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Self.spacing), count: 6), spacing: 60) {
             ForEach(series, id: \.id) { item in
-                PosterCard(series: item)
+                PosterCard(preview: SeriesPreview(item), value: item)
                     .onAppear {
                         if item.id == series.last?.id {
                             onLastAppear()
@@ -133,13 +136,19 @@ final class SeriesPages {
     private let pageSize = 30
 
     func reload(_ fetch: @escaping Fetch) async {
+        reset()
         self.fetch = fetch
+        await loadMore()
+    }
+
+    func reset() {
+        fetch = nil
         generation += 1
         items = []
+        error = nil
         nextPage = 1
         isComplete = false
         isLoading = false
-        await loadMore()
     }
 
     func loadMore() async {

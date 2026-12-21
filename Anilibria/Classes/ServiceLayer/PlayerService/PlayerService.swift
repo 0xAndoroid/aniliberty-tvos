@@ -16,7 +16,10 @@ protocol PlayerService: AnyObject {
     func observeSettings() -> AnyPublisher<PlayerSettings, Never>
 
     func observeHistoryUpdates() -> AnyPublisher<HistoryUpdates, Never>
+    #if !os(tvOS)
     func fetchSeriesHistory() -> AnyPublisher<[Series], Never>
+    #endif
+    func fetchHistoryPreviews() -> AnyPublisher<[SeriesPreview], Never>
     func removeHistory(for series: Series)
     func activeEpisode(for series: Series, userID: Int?, progress: (String) -> TimeCodeData?) -> PlaylistItem?
     func setActiveEpisodeID(_ episodeID: String, for series: Series, userID: Int?)
@@ -40,12 +43,7 @@ final class PlayerServiceImp: PlayerService, Loggable {
     private let historyUpdates: PassthroughSubject<HistoryUpdates, Never> = .init()
     private let timecodesUpdates: PassthroughSubject<TimeCodeUpdates, Never> = .init()
 
-    private enum Transfer {
-        case upload([TimeCodeData])
-        case download(Future<Void, Error>.Promise)
-    }
-
-    private var transfers: [Int: [Transfer]] = [:]
+    @MainActor private var queues: [Int: TransferQueue<Future<Void, Error>.Promise>] = [:]
 
     init(backendRepository: BackendRepository,
          settingsRepository: PlayerSettingsRepository,
@@ -81,8 +79,14 @@ final class PlayerServiceImp: PlayerService, Loggable {
         self.settings.send(settings)
     }
 
+    #if !os(tvOS)
     func fetchSeriesHistory() -> AnyPublisher<[Series], Never> {
         historyRepository.getSeriesHistory()
+    }
+    #endif
+
+    func fetchHistoryPreviews() -> AnyPublisher<[SeriesPreview], Never> {
+        historyRepository.getPreviews()
     }
 
     func removeHistory(for series: Series) {
@@ -129,9 +133,12 @@ final class PlayerServiceImp: PlayerService, Loggable {
     func set(timeCodes: [TimeCodeData], series: Series, userID: Int?) {
         guard !timeCodes.isEmpty else { return }
         episodesRepository.apply(.local, items: timeCodes, for: userID)
-        // A guest POST returns 403, which MainRetrier interprets as an expired session.
         if let userID {
-            enqueue(.upload(timeCodes), for: userID)
+            onMain {
+                if self.queues[userID, default: TransferQueue()].upload(timeCodes) {
+                    self.drain(for: userID)
+                }
+            }
         }
         timecodesUpdates.send(TimeCodeUpdates(seriesID: series.id, userID: userID, timeCodes: timeCodes))
     }
@@ -139,20 +146,34 @@ final class PlayerServiceImp: PlayerService, Loggable {
     func syncTimeCodes(userID: Int?) -> AnyPublisher<Void, Error> {
         guard let userID else { return .just(()) }
         return Deferred {
-            Future<Void, Error> { promise in
-                self.enqueue(.download(promise), for: userID)
+            let id = UUID()
+            return Future<Void, Error> { promise in
+                self.onMain {
+                    if self.queues[userID, default: TransferQueue()].download(id: id, waiter: promise) {
+                        self.drain(for: userID)
+                    }
+                }
             }
+            .handleEvents(receiveCancel: {
+                self.onMain { self.queues[userID]?.abandon(id) }
+            })
         }
-        .subscribe(on: DispatchQueue.main)
         .eraseToAnyPublisher()
     }
 
+    private func onMain(_ work: @escaping @MainActor () -> Void) {
+        if Thread.isMainThread {
+            MainActor.assumeIsolated(work)
+        } else {
+            DispatchQueue.main.async { MainActor.assumeIsolated(work) }
+        }
+    }
+
     // The server returns no revision. Serialize requests, not just callbacks, so an old read cannot cross an acknowledgement.
-    private func enqueue(_ transfer: Transfer, for userID: Int) {
-        transfers[userID, default: []].append(transfer)
-        guard transfers[userID]?.count == 1 else { return }
+    @MainActor
+    private func drain(for userID: Int) {
         Task { @MainActor in
-            while let next = transfers[userID]?.first {
+            while let next = queues[userID]?.head {
                 do {
                     guard session.currentUserID == userID else { throw CancellationError() }
                     switch next {
@@ -161,21 +182,21 @@ final class PlayerServiceImp: PlayerService, Loggable {
                         for try await _ in backendRepository.request(request).values {
                             episodesRepository.apply(.accepted, items: items, for: userID)
                         }
-                    case .download(let promise):
+                    case .download(let waiters):
                         try await download(for: userID)
-                        promise(.success(()))
+                        waiters.forEach { $0.waiter(.success(())) }
                     }
                 } catch {
                     switch next {
                     case .upload:
                         log(.warning, "Episode progress saved locally but not uploaded")
-                    case .download(let promise):
-                        promise(.failure(error))
+                    case .download(let waiters):
+                        waiters.forEach { $0.waiter(.failure(error)) }
                     }
                 }
-                transfers[userID]?.removeFirst()
+                queues[userID]?.finishHead()
             }
-            transfers[userID] = nil
+            queues[userID] = nil
         }
     }
 
@@ -185,10 +206,7 @@ final class PlayerServiceImp: PlayerService, Loggable {
         let date: Date? = UserDefaults.standard[key]
         let request = GetTimecodesRequest(since: date?.addingTimeInterval(-120))
         for try await items in backendRepository.request(request).values {
-            var edited = Set<String>()
-            for case .upload(let codes) in transfers[userID] ?? [] {
-                edited.formUnion(codes.map(\.episodeID))
-            }
+            let edited = Set((queues[userID]?.queuedUploads ?? []).map(\.episodeID))
             if !items.isEmpty {
                 episodesRepository.apply(.downloaded(edited: edited), items: items, for: userID)
             }
@@ -220,6 +238,77 @@ extension PlayerService {
         }
         set(timeCodes: [timeCode], series: series, userID: userID)
         setActiveEpisodeID(episode.id, for: series, userID: userID)
+    }
+}
+
+/// One user's progress transfers: the head is in flight and the rest wait in order. Uploads join the first
+/// waiting upload and reads join a waiting read at the tail, so at most one upload and two reads wait at a time.
+struct TransferQueue<Waiter> {
+    struct Pending {
+        let id: UUID
+        let waiter: Waiter
+    }
+
+    enum Transfer {
+        case upload([TimeCodeData])
+        case download([Pending])
+    }
+
+    private(set) var transfers: [Transfer] = []
+
+    var head: Transfer? {
+        transfers.first
+    }
+
+    /// The progress waiting to upload behind the head.
+    var queuedUploads: [TimeCodeData] {
+        transfers.dropFirst().flatMap { transfer -> [TimeCodeData] in
+            if case .upload(let items) = transfer { return items }
+            return []
+        }
+    }
+
+    /// Returns true when the queue was idle, so the caller starts draining it.
+    mutating func upload(_ items: [TimeCodeData]) -> Bool {
+        for index in transfers.indices.dropFirst() {
+            if case .upload(let pending) = transfers[index] {
+                transfers[index] = .upload(TimeCodeData.coalescing(pending, with: items))
+                return false
+            }
+        }
+        transfers.append(.upload(items))
+        return transfers.count == 1
+    }
+
+    /// Returns true when the queue was idle, so the caller starts draining it.
+    mutating func download(id: UUID, waiter: Waiter) -> Bool {
+        let pending = Pending(id: id, waiter: waiter)
+        if transfers.count > 1, case .download(let waiters) = transfers[transfers.count - 1] {
+            transfers[transfers.count - 1] = .download(waiters + [pending])
+            return false
+        }
+        transfers.append(.download([pending]))
+        return transfers.count == 1
+    }
+
+    /// Drops a waiting read's subscriber, and the read once nobody waits for it. A read in flight still runs.
+    mutating func abandon(_ id: UUID) {
+        for index in transfers.indices.dropFirst() {
+            guard case .download(let waiters) = transfers[index], waiters.contains(where: { $0.id == id }) else {
+                continue
+            }
+            let remaining = waiters.filter { $0.id != id }
+            if remaining.isEmpty {
+                transfers.remove(at: index)
+            } else {
+                transfers[index] = .download(remaining)
+            }
+            return
+        }
+    }
+
+    mutating func finishHead() {
+        transfers.removeFirst()
     }
 }
 

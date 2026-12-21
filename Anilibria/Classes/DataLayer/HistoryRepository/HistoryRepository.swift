@@ -26,7 +26,10 @@ final class HistoryRepositoryPart: DIPart {
 }
 
 protocol HistoryRepository {
+    #if !os(tvOS)
     func getSeriesHistory() -> AnyPublisher<[Series], Never>
+    #endif
+    func getPreviews() -> AnyPublisher<[SeriesPreview], Never>
     func getActiveEpisode(for seriesID: Int, userID: Int?) -> ActiveEpisode?
     func add(series: Series, episodeID: String, userID: Int?)
     func remove(seriesID: Int)
@@ -52,6 +55,12 @@ final class HistoryRepositoryImp: HistoryRepository {
                 .compactMap { $0.getSeries(with: decoder) }
             }
             .receive(on: DispatchQueue.main)
+            .eraseToAnyPublisher()
+    }
+
+    func getPreviews() -> AnyPublisher<[SeriesPreview], Never> {
+        getSeriesHistory()
+            .map { $0.map(SeriesPreview.init) }
             .eraseToAnyPublisher()
     }
 

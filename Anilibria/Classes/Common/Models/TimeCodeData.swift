@@ -25,4 +25,19 @@ public struct TimeCodeData: Hashable {
         self.isWatched = isWatched
         self.updatedAt = updatedAt
     }
+
+    /// Merges `newer` into `pending`, keeping one entry per episode: the newest value, at its first position.
+    static func coalescing(_ pending: [TimeCodeData], with newer: [TimeCodeData]) -> [TimeCodeData] {
+        var result: [TimeCodeData] = []
+        var positions: [String: Int] = [:]
+        for code in pending + newer {
+            if let index = positions[code.episodeID] {
+                result[index] = code
+            } else {
+                positions[code.episodeID] = result.count
+                result.append(code)
+            }
+        }
+        return result
+    }
 }

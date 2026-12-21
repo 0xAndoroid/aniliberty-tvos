@@ -94,16 +94,13 @@ private class PersentersPart: DIPart {
 
 private class SomePart: DIPart {
     static func load(container: DIContainer) {
-        container.register {
-            BackendConfiguration(converter: JsonResponseConverter(),
-                                 interceptor: MainRequestModifier(tokenRepository: $0),
-                                 retrier: $1)
+        container.register { (handler: MainRetrier) in
+            BackendConfiguration(converter: JsonResponseConverter(), interceptor: handler, retrier: handler)
         }
         .lifetime(.single)
 
         container.register(MainRetrier.init)
             .injection(cycle: true, { $0.sessionService = $1 })
-            .as(LoadRetrier.self)
             .lifetime(.single)
     }
 }

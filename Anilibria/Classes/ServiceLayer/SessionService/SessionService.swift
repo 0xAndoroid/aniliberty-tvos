@@ -20,9 +20,11 @@ protocol SessionService: AnyObject {
 
     func accept(otp code: String) -> AnyPublisher<Void, Error>
     func getOTP(deviceID: String) -> AnyPublisher<OTPData, Error>
-    func signIn(otpCode: String, deviceID: String) -> AnyPublisher<User, Error>
+    /// Makes a single sign-in attempt without retrying; the caller polls until the code is accepted. The login
+    /// step fails with `OTPSignInError` while the code is unaccepted, gone, or not accepted within `timeout`;
+    /// later failures come from loading the profile and leave no token behind.
+    func signIn(otpCode: String, deviceID: String, timeout: TimeInterval) -> AnyPublisher<User, Error>
 
-    func forceLogout()
     func logout()
 
     func forgetPassword(email: String) -> AnyPublisher<Void, Error>
@@ -39,13 +41,31 @@ final class SessionServiceImp: SessionService, Loggable {
     private let clearManager: ClearableManager
 
     private var bag = Set<AnyCancellable>()
+    private let sessionLock = NSRecursiveLock()
+    private var signInID: UUID?
 
-    private let statusRelay = CurrentValueSubject<SessionState, Never>(.guest)
-
-    var currentUserID: Int? {
-        guard case .user(let user) = statusRelay.value else { return nil }
-        return user.id
+    struct Authorization {
+        let id = UUID()
+        let token: String
     }
+
+    private enum Session {
+        case signedOut(SessionState.RestoreFailure?)
+        case authenticated(Authorization, User)
+
+        var state: SessionState {
+            switch self {
+            case .signedOut(let failure): return failure.map(SessionState.restoreFailed) ?? .guest
+            case .authenticated(_, let user): return .user(user)
+            }
+        }
+    }
+
+    // nil only until the first restore, login or logout resolves. All subsequent observers share that decision.
+    private let session = CurrentValueSubject<Session?, Never>(nil)
+    private var restore: AnyCancellable?
+
+    var currentUserID: Int? { session.value?.state.user?.id }
 
     init(clearManager: ClearableManager,
          backendRepository: BackendRepository,
@@ -60,60 +80,73 @@ final class SessionServiceImp: SessionService, Loggable {
     }
 
     func fetchState() -> AnyPublisher<SessionState, Never> {
-        return tokenRepository.getToken().flatMap { [unowned self] value -> AnyPublisher<SessionState, Never> in
-            if value == nil {
-                statusRelay.send(.guest)
-                return getStatusRelay()
-            }
-            if let user = userRepository.getUser() {
-                statusRelay.send(.user(user))
-                return getStatusRelay()
-            }
-            return backendRepository
-                .request(UserRequest())
-                .map { user -> User? in return user }
-                .catch { [unowned self] _ -> AnyPublisher<User?, Never> in
-                    forceLogout()
-                    return .just(nil)
-                }
-                .flatMap { [unowned self] user -> AnyPublisher<SessionState, Never> in
-                    if let user {
-                        statusRelay.send(.user(user))
-                    } else {
-                        statusRelay.send(.guest)
-                    }
-
-                    return getStatusRelay()
-                }
-                .eraseToAnyPublisher()
-        }
-        .receive(on: DispatchQueue.main)
-        .eraseToAnyPublisher()
-    }
-
-    private func getStatusRelay() -> AnyPublisher<SessionState, Never> {
-        statusRelay
+        sessions()
+            .map(\.state)
             .removeDuplicates()
+            .receive(on: DispatchQueue.main)
             .eraseToAnyPublisher()
     }
 
-    func signIn(login: String, password: String) -> AnyPublisher<User, Error> {
-        return Deferred { [unowned self] in
-            let request = LoginRequest(login: login, password: password)
-            return self.backendRepository
-                .request(request)
-                .flatMap { [unowned self] data in
-                    self.tokenRepository.set(token: data.token)
-                    return self.backendRepository.request(UserRequest())
+    func authorization() -> AnyPublisher<Authorization?, Never> {
+        sessions().first().map { session in
+            guard case .authenticated(let authorization, _) = session else { return nil }
+            return authorization
+        }.eraseToAnyPublisher()
+    }
+
+    private func sessions() -> AnyPublisher<Session, Never> {
+        Deferred { [self] in
+            sessionLock.withLock {
+                if session.value == nil && restore == nil {
+                    restore = tokenRepository.getToken().first()
+                        .receive(on: DispatchQueue.main)
+                        .sink { [weak self] token in self?.restoreSession(token: token) }
                 }
-                .do(onNext: { [unowned self] user in
-                    self.userRepository.set(user: user)
-                    self.statusRelay.send(.user(user))
-                })
+            }
+            return session.compactMap { $0 }
+        }.eraseToAnyPublisher()
+    }
+
+    private func restoreSession(token: String?) {
+        sessionLock.withLock {
+            guard session.value == nil else { return }
+            guard let token else {
+                session.send(.signedOut(nil))
+                return
+            }
+            // Older builds could persist a profile from a different login than the saved token.
+            let request = UserRequest(token: token)
+            restore = backendRepository.request(request, retrier: SimpleRetrier { _, _, complete in complete(false) })
+                .map { Result<User, Error>.success($0) }
+                .catch { Just(Result<User, Error>.failure($0)) }
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] result in self?.finishRestore(result, token: token) }
         }
-        .subscribe(on: DispatchQueue.global())
-        .receive(on: DispatchQueue.main)
-        .eraseToAnyPublisher()
+    }
+
+    private func finishRestore(_ result: Result<User, Error>, token: String) {
+        sessionLock.withLock {
+            guard session.value == nil else { return }
+            switch result {
+            case .success(let user):
+                install(user: user, token: token)
+            case .failure(let error as AppError) where error.rejectsAuthorization:
+                invalidate(reason: .rejected)
+            case .failure:
+                session.send(.signedOut(.unavailable))
+            }
+        }
+    }
+
+    private func install(user: User, token: String) {
+        userRepository.set(user: user)
+        session.send(.authenticated(Authorization(token: token), user))
+    }
+
+    func signIn(login: String, password: String) -> AnyPublisher<User, Error> {
+        signIn { [backendRepository] in
+            backendRepository.request(LoginRequest(login: login, password: password))
+        }
     }
 
     func getDataFor(provider: AuthProvider) -> AnyPublisher<AuthProviderData, Error> {
@@ -130,30 +163,16 @@ final class SessionServiceImp: SessionService, Loggable {
     }
 
     func signIn(with data: AuthProviderData) -> AnyPublisher<User, Error> {
-        return Deferred { [unowned self] in
+        signIn { [backendRepository] in
             let request = LoginRequest(provider: data)
-            return self.backendRepository
-                .request(request, retrier: SimpleRetrier { error, _, completion in
-                    if case let .network(code) = error as? AppError, code == 404 {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: {
-                            completion(true)
-                        })
-                    } else {
-                        completion(false)
-                    }
-                })
-                .flatMap { [unowned self] data in
-                    self.tokenRepository.set(token: data.token)
-                    return self.backendRepository.request(UserRequest())
+            return backendRepository.request(request, retrier: SimpleRetrier { error, _, completion in
+                if case let .network(code) = error as? AppError, code == 404 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) { completion(true) }
+                } else {
+                    completion(false)
                 }
-                .do(onNext: { [unowned self] user in
-                    self.userRepository.set(user: user)
-                    self.statusRelay.send(.user(user))
-                })
+            })
         }
-        .subscribe(on: DispatchQueue.global())
-        .receive(on: DispatchQueue.main)
-        .eraseToAnyPublisher()
     }
 
     func accept(otp code: String) -> AnyPublisher<Void, Error> {
@@ -179,51 +198,71 @@ final class SessionServiceImp: SessionService, Loggable {
         .eraseToAnyPublisher()
     }
 
-    func signIn(otpCode: String, deviceID: String) -> AnyPublisher<User, Error> {
-        return Deferred { [unowned self] in
+    func signIn(otpCode: String, deviceID: String, timeout: TimeInterval) -> AnyPublisher<User, Error> {
+        signIn { [backendRepository] in
             let request = LoginRequest(otpCode: otpCode, deviceID: deviceID)
-            return self.backendRepository
-                .request(request, retrier: SimpleRetrier { error, _, completion in
-                    // Until the user accepts the code the service answers 401 by its documentation
-                    // and 500 in practice (observed 14.11.2026); 404 means the code is gone.
-                    if case let .network(code) = error as? AppError, code == 401 || code == 500 {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: {
-                            completion(true)
-                        })
-                    } else {
-                        completion(false)
+            return backendRepository
+                .request(request, retrier: SimpleRetrier { _, _, completion in completion(false) })
+                .mapError { OTPSignInError.classify(loginError: $0) }
+                .withOTPLoginTimeout(timeout)
+        }
+    }
+
+    /// Only the latest subscription may install a session. Until its profile succeeds the credential belongs
+    /// to that request, so cancelling a superseded login never needs to clear another session's token.
+    private func signIn(_ login: @escaping () -> AnyPublisher<LoginResponse, Error>) -> AnyPublisher<User, Error> {
+        Deferred { [self] in
+            let id = UUID()
+            sessionLock.withLock { signInID = id }
+            return Deferred(createPublisher: login)
+                .flatMap { [backendRepository] data in
+                    backendRepository.request(UserRequest(token: data.token))
+                        .map { (data.token, $0) }
+                }
+                .subscribe(on: DispatchQueue.global())
+                .receive(on: DispatchQueue.main)
+                .tryMap { [self] token, user in
+                    try sessionLock.withLock {
+                        guard signInID == id else { throw CancellationError() }
+                        signInID = nil
+                        tokenRepository.set(token: token)
+                        install(user: user, token: token)
+                        return user
+                    }
+                }
+                .handleEvents(receiveCancel: { [self] in
+                    sessionLock.withLock {
+                        if signInID == id { signInID = nil }
                     }
                 })
-                .flatMap { [unowned self] data in
-                    self.tokenRepository.set(token: data.token)
-                    return self.backendRepository.request(UserRequest())
-                }
-                .do(onNext: { [unowned self] user in
-                    self.userRepository.set(user: user)
-                    self.statusRelay.send(.user(user))
-                })
         }
-        .subscribe(on: DispatchQueue.global())
-        .receive(on: DispatchQueue.main)
         .eraseToAnyPublisher()
     }
 
-    func forceLogout() {
-        self.clearManager.clear()
-        self.statusRelay.send(.guest)
+    func invalidate(sessionID: UUID) {
+        sessionLock.withLock {
+            guard case .authenticated(let authorization, _) = session.value, authorization.id == sessionID else { return }
+            invalidate()
+        }
+    }
+
+    // Losing the installed credential does not cancel a replacement login. Only explicit sign-out does that.
+    private func invalidate(reason: SessionState.RestoreFailure? = nil) {
+        clearManager.clear()
+        session.send(.signedOut(reason))
     }
 
     func logout() {
-        Deferred { [unowned self] in
-            let request = LogoutRequest()
-            return self.backendRepository
-                .request(request)
+        sessionLock.withLock {
+            signInID = nil
+            let previous = session.value
+            invalidate()
+            guard case .authenticated(let authorization, _) = previous else { return }
+            backendRepository.request(LogoutRequest(token: authorization.token))
+                .subscribe(on: DispatchQueue.global())
+                .sink()
+                .store(in: &bag)
         }
-        .subscribe(on: DispatchQueue.global())
-        .sink()
-        .store(in: &bag)
-
-        self.forceLogout()
     }
 
     func forgetPassword(email: String) -> AnyPublisher<Void, Error> {
@@ -248,5 +287,36 @@ final class SessionServiceImp: SessionService, Loggable {
         .subscribe(on: DispatchQueue.global())
         .receive(on: DispatchQueue.main)
         .eraseToAnyPublisher()
+    }
+}
+
+extension Publisher where Output == LoginResponse, Failure == Error {
+    func withOTPLoginTimeout(_ interval: TimeInterval) -> AnyPublisher<LoginResponse, Error> {
+        // Combine schedules both the response and completion here. A concurrent queue can deliver completion first.
+        let queue = DispatchQueue(label: "AniLiberty.otp-login")
+        return timeout(.seconds(Swift.max(interval, 0)), scheduler: queue, customError: { OTPSignInError.expired })
+            .eraseToAnyPublisher()
+    }
+}
+
+enum OTPSignInError: Error, Equatable {
+    /// The code is not accepted on another device yet.
+    case pending
+    /// The code is gone or ran out of time; a new one is needed.
+    case expired
+
+    /// Classifies a login endpoint failure; anything else passes through unchanged.
+    static func classify(loginError error: Error) -> Error {
+        guard case let .network(code) = error as? AppError else { return error }
+        switch code {
+        // Until the user accepts the code the service answers 401 by its documentation
+        // and 500 in practice (observed 14.11.2026).
+        case 401, 500:
+            return OTPSignInError.pending
+        case 404:
+            return OTPSignInError.expired
+        default:
+            return error
+        }
     }
 }

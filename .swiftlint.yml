@@ -11,6 +11,7 @@ opt_in_rules:
 included:
   - Anilibria/Classes
   - AniLibertyTV
+  - AniLibertyTVTests
 excluded:
   - Carthage
   - Pods

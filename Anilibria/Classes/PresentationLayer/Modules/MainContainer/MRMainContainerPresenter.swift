@@ -44,7 +44,7 @@ extension MainContainerPresenter: MainContainerEventHandler {
             .fetchState()
             .sink(onNext: { [weak self] value in
                 switch value {
-                case .guest:
+                case .guest, .restoreFailed:
                     if let current = self?.menuService.getSelected(), current == .collections {
                         self?.menuService.setMenuItem(type: .feed)
                     }

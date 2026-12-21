@@ -32,30 +32,19 @@ final class TokenRepositoryImp: TokenRepository {
         self.storage = storage
     }
 
-    private var buffered: String?
-
     func set(token: String) {
         do {
             try storage.save(key: key, item: token)
-            buffered = token
         } catch {
             assertionFailure(error.localizedDescription)
         }
     }
 
     func getToken() -> AnyPublisher<String?, Never> {
-        if buffered != nil {
-            return .just(buffered)
-        }
-        return storage.get(key: key)
-            .handleEvents(receiveOutput: { [weak self] in
-                self?.buffered = $0
-            })
-            .eraseToAnyPublisher()
+        storage.get(key: key)
     }
 
     func clear() {
-        buffered = nil
         do {
             try storage.remove(key: key)
         } catch {

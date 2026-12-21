@@ -2,9 +2,8 @@ import Foundation
 import Combine
 
 final class MainRetrier: LoadRetrier {
-    weak var sessionService: SessionService?
+    weak var sessionService: SessionServiceImp?
     private let appConfig: AppConfigurationRepository
-    private let codes: [Int] = [401, 403]
     private var cancellables: Set<AnyCancellable> = []
 
     init(appConfig: AppConfigurationRepository) {
@@ -19,8 +18,10 @@ final class MainRetrier: LoadRetrier {
         completion: @escaping RetryCompletion
     ) {
         switch error {
-        case let AppError.network(code) where codes.contains(code):
-            sessionService?.forceLogout()
+        case let error as AppError where error.rejectsAuthorization:
+            if let id = request.requestData.sessionID {
+                sessionService?.invalidate(sessionID: id)
+            }
             completion(false)
         case let error as URLError where [
             .notConnectedToInternet,

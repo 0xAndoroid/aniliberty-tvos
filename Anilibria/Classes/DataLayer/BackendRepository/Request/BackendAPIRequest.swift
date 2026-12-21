@@ -16,6 +16,8 @@ struct RequestData {
 
     var body: (any Encodable)?
 
+    var sessionID: UUID?
+
     var headers: [String: String] = ["Content-Type": "application/json"]
 }
 

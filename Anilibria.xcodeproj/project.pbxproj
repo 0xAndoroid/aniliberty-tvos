@@ -14,6 +14,16 @@
 		F800375AF9944AFD884DACFF /* Kingfisher in Frameworks */ = {isa = PBXBuildFile; productRef = 5E9DF16CD21E453B9C3A7D36 /* Kingfisher */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		7A1E5C0D2F4B4A6E9C1D0008 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C7D4623722CC73DF00E763DF /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 17E6D8F40D44449790ECB81B;
+			remoteInfo = AniLibertyTV;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXCopyFilesBuildPhase section */
 		4880C22F23DAD192006FABE1 /* Embed PlugIns */ = {
 			isa = PBXCopyFilesBuildPhase;
@@ -32,6 +42,7 @@
 		C7B0F2CB22D6F0B100540CA9 /* WebKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WebKit.framework; path = System/Library/Frameworks/WebKit.framework; sourceTree = SDKROOT; };
 		C7D4623F22CC73DF00E763DF /* AniLiberty.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AniLiberty.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		EC1093AAB4EE4A0FA9BBC49B /* Anilibria.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Anilibria.entitlements; sourceTree = "<group>"; };
+		7A1E5C0D2F4B4A6E9C1D0001 /* AniLibertyTVTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AniLibertyTVTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -99,6 +110,7 @@
 		DBF1B4B7E3274DA8A643520E /* DataLayer */ = {isa = PBXFileSystemSynchronizedRootGroup; path = DataLayer; sourceTree = "<group>"; };
 		FE2F8A5C23134702B26BD609 /* PresentationLayer */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {Modules/ActionSheet/ActionSheetContracts.swift = sourcecode.swift; Modules/ActionSheet/ActionSheetPresenter.swift = sourcecode.swift; Modules/ActionSheet/ActionSheetRouter.swift = sourcecode.swift; Modules/Catalog/MRCatalogAssembly.swift = sourcecode.swift; Modules/Catalog/MRCatalogContracts.swift = sourcecode.swift; Modules/Catalog/MRCatalogPresenter.swift = sourcecode.swift; Modules/Catalog/MRCatalogRouter.swift = sourcecode.swift; Modules/Catalog/MRCatalogView.swift = sourcecode.swift; Modules/Feed/MRFeedAssembly.swift = sourcecode.swift; Modules/Feed/MRFeedContracts.swift = sourcecode.swift; Modules/Feed/MRFeedPresenter.swift = sourcecode.swift; Modules/Feed/MRFeedRouter.swift = sourcecode.swift; Modules/Feed/MRFeedView.swift = sourcecode.swift; Modules/Filter/MRFilterAssembly.swift = sourcecode.swift; Modules/Filter/MRFilterContracts.swift = sourcecode.swift; Modules/Filter/MRFilterPresenter.swift = sourcecode.swift; Modules/Filter/MRFilterRouter.swift = sourcecode.swift; Modules/Filter/MRFilterView.swift = sourcecode.swift; Modules/History/MRHistoryAssembly.swift = sourcecode.swift; Modules/History/MRHistoryContracts.swift = sourcecode.swift; Modules/History/MRHistoryPresenter.swift = sourcecode.swift; Modules/History/MRHistoryRouter.swift = sourcecode.swift; Modules/History/MRHistoryView.swift = sourcecode.swift; Modules/MainContainer/MRMainContainerAssembly.swift = sourcecode.swift; Modules/MainContainer/MRMainContainerContracts.swift = sourcecode.swift; Modules/MainContainer/MRMainContainerPresenter.swift = sourcecode.swift; Modules/MainContainer/MRMainContainerView.swift = sourcecode.swift; Modules/News/MRNewsAssembly.swift = sourcecode.swift; Modules/News/MRNewsContracts.swift = sourcecode.swift; Modules/News/MRNewsPresenter.swift = sourcecode.swift; Modules/News/MRNewsRouter.swift = sourcecode.swift; Modules/News/MRNewsView.swift = sourcecode.swift; Modules/Other/MROtherAssembly.swift = sourcecode.swift; Modules/Other/MROtherContracts.swift = sourcecode.swift; Modules/Other/MROtherPresenter.swift = sourcecode.swift; Modules/Other/MROtherRouter.swift = sourcecode.swift; Modules/Other/MROtherView.swift = sourcecode.swift; Modules/Player/MRPlayerAssembly.swift = sourcecode.swift; Modules/Player/MRPlayerRouter.swift = sourcecode.swift; Modules/Player/MRPlayerView.swift = sourcecode.swift; Modules/Player/PlayerViewModel.swift = sourcecode.swift; Modules/Schedule/MRScheduleAssembly.swift = sourcecode.swift; Modules/Schedule/MRScheduleContracts.swift = sourcecode.swift; Modules/Schedule/MRSchedulePresenter.swift = sourcecode.swift; Modules/Schedule/MRScheduleRouter.swift = sourcecode.swift; Modules/Schedule/MRScheduleView.swift = sourcecode.swift; Modules/Search/MRSearchAssembly.swift = sourcecode.swift; Modules/Search/MRSearchContracts.swift = sourcecode.swift; Modules/Search/MRSearchPresenter.swift = sourcecode.swift; Modules/Search/MRSearchRouter.swift = sourcecode.swift; Modules/Search/MRSearchView.swift = sourcecode.swift; Modules/Series/MRSeriesAssembly.swift = sourcecode.swift; Modules/Series/MRSeriesContracts.swift = sourcecode.swift; Modules/Series/MRSeriesPresenter.swift = sourcecode.swift; Modules/Series/MRSeriesRouter.swift = sourcecode.swift; Modules/Series/MRSeriesView.swift = sourcecode.swift; Modules/Settings/MRSettingsAssembly.swift = sourcecode.swift; Modules/Settings/MRSettingsContracts.swift = sourcecode.swift; Modules/Settings/MRSettingsPresenter.swift = sourcecode.swift; Modules/Settings/MRSettingsRouter.swift = sourcecode.swift; Modules/Settings/MRSettingsView.swift = sourcecode.swift; Modules/SignIn/MRSignInAssembly.swift = sourcecode.swift; Modules/SignIn/MRSignInContracts.swift = sourcecode.swift; Modules/SignIn/MRSignInPresenter.swift = sourcecode.swift; Modules/SignIn/MRSignInRouter.swift = sourcecode.swift; Modules/SignIn/MRSignInView.swift = sourcecode.swift; }; path = PresentationLayer; sourceTree = "<group>"; };
 		FF8A9A6CEDAD4ED5B05E4300 /* Extensions */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (58C6B50861EA4CEF9AFC4510 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); path = Extensions; sourceTree = "<group>"; };
+		7A1E5C0D2F4B4A6E9C1D0002 /* AniLibertyTVTests */ = {isa = PBXFileSystemSynchronizedRootGroup; path = AniLibertyTVTests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -118,6 +130,13 @@
 				C72BFEED2B0F69160093FD64 /* DITranquillity in Frameworks */,
 				C72BFEEA2B0F687E0093FD64 /* Kingfisher in Frameworks */,
 				C7B0F2CC22D6F0B100540CA9 /* WebKit.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A1E5C0D2F4B4A6E9C1D0005 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -161,6 +180,7 @@
 			children = (
 				B0CAFD8D9CAC475E9FB2555E /* Anilibria */,
 				621204877A4349B4BA971F57 /* AniLibertyTV */,
+				7A1E5C0D2F4B4A6E9C1D0002 /* AniLibertyTVTests */,
 				C7D4624022CC73DF00E763DF /* Products */,
 				1E00FA7C1790713686A9CDAF /* Frameworks */,
 			);
@@ -171,6 +191,7 @@
 			children = (
 				C7D4623F22CC73DF00E763DF /* AniLiberty.app */,
 				37D2D9776ED94CC6A79CAD3C /* AniLibertyTV.app */,
+				7A1E5C0D2F4B4A6E9C1D0001 /* AniLibertyTVTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -242,6 +263,27 @@
 			productReference = C7D4623F22CC73DF00E763DF /* AniLiberty.app */;
 			productType = "com.apple.product-type.application";
 		};
+		7A1E5C0D2F4B4A6E9C1D0003 /* AniLibertyTVTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7A1E5C0D2F4B4A6E9C1D000B /* Build configuration list for PBXNativeTarget "AniLibertyTVTests" */;
+			buildPhases = (
+				7A1E5C0D2F4B4A6E9C1D0004 /* Sources */,
+				7A1E5C0D2F4B4A6E9C1D0005 /* Frameworks */,
+				7A1E5C0D2F4B4A6E9C1D0006 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7A1E5C0D2F4B4A6E9C1D0007 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				7A1E5C0D2F4B4A6E9C1D0002 /* AniLibertyTVTests */,
+			);
+			name = AniLibertyTVTests;
+			productName = AniLibertyTVTests;
+			productReference = 7A1E5C0D2F4B4A6E9C1D0001 /* AniLibertyTVTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -255,6 +297,10 @@
 				TargetAttributes = {
 					17E6D8F40D44449790ECB81B = {
 						CreatedOnToolsVersion = 27.0;
+					};
+					7A1E5C0D2F4B4A6E9C1D0003 = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = 17E6D8F40D44449790ECB81B;
 					};
 					C7D4623E22CC73DF00E763DF = {
 						CreatedOnToolsVersion = 10.2.1;
@@ -289,6 +335,7 @@
 			targets = (
 				C7D4623E22CC73DF00E763DF /* AniLiberty */,
 				17E6D8F40D44449790ECB81B /* AniLibertyTV */,
+				7A1E5C0D2F4B4A6E9C1D0003 /* AniLibertyTVTests */,
 			);
 		};
 /* End PBXProject section */
@@ -302,6 +349,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		C7D4623D22CC73DF00E763DF /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7A1E5C0D2F4B4A6E9C1D0006 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -368,7 +422,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		7A1E5C0D2F4B4A6E9C1D0004 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7A1E5C0D2F4B4A6E9C1D0007 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 17E6D8F40D44449790ECB81B /* AniLibertyTV */;
+			targetProxy = 7A1E5C0D2F4B4A6E9C1D0008 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		8F083FE7B19A4BA68E3891F7 /* Debug */ = {
@@ -632,6 +701,44 @@
 			};
 			name = Release;
 		};
+		7A1E5C0D2F4B4A6E9C1D0009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = WTM4H68775;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ee.andrew.aniliberty.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AniLibertyTV.app/AniLibertyTV";
+				TVOS_DEPLOYMENT_TARGET = 17.0;
+			};
+			name = Debug;
+		};
+		7A1E5C0D2F4B4A6E9C1D000A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = WTM4H68775;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ee.andrew.aniliberty.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 3;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AniLibertyTV.app/AniLibertyTV";
+				TVOS_DEPLOYMENT_TARGET = 17.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -658,6 +765,15 @@
 			buildConfigurations = (
 				8F083FE7B19A4BA68E3891F7 /* Debug */,
 				BC15E5B8E5834A8987BC7515 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7A1E5C0D2F4B4A6E9C1D000B /* Build configuration list for PBXNativeTarget "AniLibertyTVTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7A1E5C0D2F4B4A6E9C1D0009 /* Debug */,
+				7A1E5C0D2F4B4A6E9C1D000A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
